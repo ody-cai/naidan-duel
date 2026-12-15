@@ -1,10 +1,9 @@
 class_name EmberpanL10n
 extends RefCounted
 
-const DEFAULT_LOCALE := "en"
-const SUPPORTED_LOCALES := ["en", "zh-CN"]
+const DEFAULT_LOCALE := "zh-CN"
+const SUPPORTED_LOCALES := ["zh-CN"]
 const CATALOG_PATHS := {
-	"en": "res://localization/en.json",
 	"zh-CN": "res://localization/zh-CN.json",
 }
 const LOCALE_OVERRIDE_ENV := "PROTO_CARD_LOCALE"
@@ -32,7 +31,7 @@ static func t(key: String, placeholder_value: Variant = {}) -> String:
 	var english: Dictionary = _catalogs.get(DEFAULT_LOCALE, {})
 	var value := String(catalog.get(key, english.get(key, key)))
 	if not english.has(key):
-		push_warning("Missing English localization key: %s" % key)
+		push_warning("Missing Simplified Chinese localization key: %s" % key)
 	if placeholder_value is Dictionary:
 		var placeholders := placeholder_value as Dictionary
 		return value if placeholders.is_empty() else value.format(placeholders)
@@ -52,8 +51,7 @@ static func set_locale(locale: String, persist := false, preference_path := PREF
 
 
 static func toggle_locale(persist := true) -> String:
-	set_locale("zh-CN" if current_locale() == "en" else "en", persist)
-	return _locale
+	return "zh-CN"
 
 
 static func current_locale() -> String:
@@ -95,8 +93,7 @@ static func apply_font(control: Control) -> void:
 	if control == null:
 		return
 	_ensure_loaded()
-	# Use Figtree with its Noto Sans SC fallback for both locales, including
-	# mixed-script controls such as "EN / 中文" before the locale changes.
+	# The game is pinned to Simplified Chinese; the bundled font includes Latin fallbacks.
 	control.add_theme_font_override(&"font", BUTTON_FONT_RESOURCE if control is Button else UI_FONT_RESOURCE)
 
 
@@ -129,27 +126,13 @@ static func _ensure_loaded() -> void:
 
 
 static func _detect_locale() -> String:
-	var override := OS.get_environment(LOCALE_OVERRIDE_ENV)
-	if not override.is_empty():
-		var normalized_override := _normalize_locale(override)
-		if SUPPORTED_LOCALES.has(normalized_override):
-			return normalized_override
-	if DisplayServer.get_name() != "headless" and OS.get_environment("GAME_CAPTURE_DIR").is_empty():
-		var config := ConfigFile.new()
-		if config.load(PREFERENCE_PATH) == OK:
-			var saved := _normalize_locale(String(config.get_value(PREFERENCE_SECTION, PREFERENCE_KEY, "")))
-			if SUPPORTED_LOCALES.has(saved):
-				return saved
-	# First launch (no saved choice): follow the system/browser language. On Web,
-	# OS.get_locale() reflects navigator.language.
-	return locale_for_system(OS.get_locale())
+	return "zh-CN"
 
 
 ## Map a system/browser locale to a supported catalog: any Chinese variant
 ## (zh, zh_CN, zh-Hans, zh-TW, ...) uses Simplified Chinese; everything else English.
 static func locale_for_system(system_locale: String) -> String:
-	var language := system_locale.strip_edges().replace("_", "-").to_lower().get_slice("-", 0)
-	return "zh-CN" if language == "zh" else DEFAULT_LOCALE
+	return "zh-CN"
 
 
 static func _save_preference(locale: String, preference_path: String) -> bool:
@@ -174,6 +157,4 @@ static func _normalize_locale(locale: String) -> String:
 	var normalized := locale.strip_edges().replace("_", "-").to_lower()
 	if normalized == "zh" or normalized.begins_with("zh-cn") or normalized.begins_with("zh-sg") or normalized.begins_with("zh-hans"):
 		return "zh-CN"
-	if normalized.begins_with("en"):
-		return "en"
-	return locale
+	return ""

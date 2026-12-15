@@ -748,7 +748,6 @@ func show_title() -> void:
 	input_locked = false
 	_render_title()
 	screen_changed.emit(screen_name)
-	call_deferred("_sync_global_leaderboard")
 
 
 func _tutorial_current_step() -> Dictionary:
@@ -2165,17 +2164,12 @@ func _record_local_score(submission: Dictionary) -> void:
 
 
 func _sync_global_leaderboard() -> void:
-	if leaderboard == null:
-		return
-	if not pending_global_submissions.is_empty():
-		_submit_pending_global()
-	else:
-		leaderboard.fetch_scores()
+	# 《奶蛋对决》只保留本地排行榜，不发出网络请求。
+	return
 
 
 func _submit_pending_global() -> void:
-	if leaderboard != null and not pending_global_submissions.is_empty():
-		leaderboard.submit_score(pending_global_submissions.front())
+	return
 
 
 func _on_leaderboard_state_changed() -> void:
@@ -3849,9 +3843,6 @@ func _render_title() -> void:
 
 	# Secondary actions: wooden plates nailed to the front of the counter.
 	var plates: Array[Button] = []
-	var multiplayer_button := _button(t("mp.title_button"), func(): get_tree().change_scene_to_file("res://scenes/multiplayer.tscn"), TEAL)
-	multiplayer_button.name = "TitleMultiplayerButton"
-	plates.append(multiplayer_button)
 	var leaderboard_button := _button(t("title.leaderboard"), _open_leaderboard, TEAL)
 	leaderboard_button.name = "TitleLeaderboardButton"
 	plates.append(leaderboard_button)
@@ -3861,15 +3852,8 @@ func _render_title() -> void:
 	for plate_index in range(plates.size()):
 		var plate := plates[plate_index]
 		_plaque(plate, "plate", TAVERN.BRASS, 16)
-		_place(plate, Rect2(316 + plate_index * 222, 612, 204, 48))
+		_place(plate, Rect2(427 + plate_index * 222, 612, 204, 48))
 		_fit_plaque_text(plate, 16, 11, 26.0)
-
-	var language_toggle := _button(t("title.language_toggle"), _toggle_language, TEAL if L10N.current_locale() == "zh-CN" else EMBER)
-	language_toggle.name = "LanguageToggle"
-	language_toggle.tooltip_text = t("title.language_tooltip.%s" % ("english" if L10N.current_locale() == "zh-CN" else "chinese"))
-	_plaque(language_toggle, "chip", TAVERN.BRASS, 14)
-	L10N.apply_font(language_toggle)
-	_place(language_toggle, Rect2(1148, 18, 116, 34))
 
 	var licenses := _button(t("ui.open_source_licenses"), OpenSourceLicenses.open.bind(self), COPPER)
 	licenses.name = "OpenSourceLicensesButton"
@@ -3894,14 +3878,10 @@ func _render_title() -> void:
 			if not item.has_focus() and not (leaderboard_open or settings_open or rules_open):
 				item.grab_focus()
 		)
-	language_toggle.focus_entered.connect(func():
-		if is_instance_valid(cursor):
-			cursor.target = language_toggle
-	)
 	cursor.visible = not (leaderboard_open or settings_open or rules_open)
 
 	if animate:
-		_title_entrance(title, ribbon_parts, start_button, plates, [language_toggle, licenses, hints])
+		_title_entrance(title, ribbon_parts, start_button, plates, [licenses, hints])
 
 	if leaderboard_open:
 		_render_leaderboard_overlay()
@@ -4174,7 +4154,7 @@ func _style_title_quiet(button: Button, font_size: int, radius: int, bordered: b
 
 
 func _toggle_language() -> void:
-	L10N.toggle_locale(true)
+	L10N.set_locale("zh-CN")
 	DisplayServer.window_set_title(t("app.title"))
 	_render_title()
 
@@ -4182,7 +4162,6 @@ func _toggle_language() -> void:
 func _open_leaderboard() -> void:
 	leaderboard_open = true
 	_render_title()
-	call_deferred("_sync_global_leaderboard")
 
 
 func _close_leaderboard() -> void:
@@ -4201,7 +4180,7 @@ func _render_leaderboard_overlay() -> void:
 	_present_modal(screen_layer, start_index, "leaderboard")
 
 
-func _render_leaderboards(rect: Rect2, show_refresh: bool, show_name_edit := false) -> void:
+func _render_leaderboards(rect: Rect2, _show_refresh: bool, show_name_edit := false) -> void:
 	_board_on(screen_layer, rect, EMBER, screen_name == "title", "LeaderboardBoard")
 	_place(_texture(DB.art("leaderboard_crest")), Rect2(rect.position + Vector2(16, 10), Vector2(78, 78)))
 	var heading_width := rect.size.x - (500.0 if show_name_edit else 120.0)
@@ -4223,49 +4202,15 @@ func _render_leaderboards(rect: Rect2, show_refresh: bool, show_name_edit := fal
 		_place(name_input, Rect2(rect.position + Vector2(rect.size.x - 320, 38), Vector2(280, 44)))
 		chef_name_input = name_input
 
-	var padding := 16.0
-	var gap := 10.0
-	var column_width := (rect.size.x - padding * 2.0 - gap) / 2.0
-	var local_rect := Rect2(rect.position + Vector2(padding, 94), Vector2(column_width, 270))
-	var global_rect := Rect2(rect.position + Vector2(padding + column_width + gap, 94), Vector2(column_width, 270))
-	var global_records: Array[Dictionary] = []
-	if leaderboard != null:
-		global_records = leaderboard.entries
+	var local_rect := Rect2(rect.position + Vector2(24, 94), Vector2(rect.size.x - 48, 270))
 	_render_leaderboard_column(t("leaderboard.local"), local_scores, local_rect, true)
-	_render_leaderboard_column(t("leaderboard.global"), global_records, global_rect, false)
-
-	var status_text := t("leaderboard.status.offline")
-	var status_color := MUTED
-	if leaderboard != null:
-		match leaderboard.status:
-			"loading":
-				status_text = t("leaderboard.status.connecting")
-				status_color = EMBER
-			"ready":
-				status_text = t("leaderboard.status.live")
-				status_color = TEAL
-			"error":
-				status_text = t("leaderboard.status.retry")
-				if not leaderboard.diagnostic_code.is_empty():
-					status_text = t("leaderboard.status.retry_detail", {"code": leaderboard.diagnostic_code})
-				status_color = CRIMSON
-	if screen_name == "end" and not last_run_ranked_eligible:
-		status_text = t("leaderboard.status.custom_rules")
-		status_color = EMBER
-	if not pending_global_submissions.is_empty() and (leaderboard == null or leaderboard.status != "loading"):
-		status_text = t("leaderboard.status.pending", {"status": status_text, "count": pending_global_submissions.size()})
-	_place(_label(status_text, 12, status_color, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(18, 378), Vector2(rect.size.x - 36, 24)))
+	_place(_label(t("leaderboard.status.offline"), 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(18, 378), Vector2(rect.size.x - 36, 24)))
 	var rules_note := t("leaderboard.rules_note")
 	if screen_name == "end":
 		var submission_note_break := rules_note.find("\n")
 		rules_note = rules_note.substr(submission_note_break + 1) if submission_note_break >= 0 else ""
 	if not rules_note.is_empty():
 		_place(_label(rules_note, 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(28, 403), Vector2(rect.size.x - 56, 40)))
-	if show_refresh:
-		var retrying := leaderboard != null and leaderboard.status == "loading"
-		var refresh := _place_plaque_on(screen_layer, _button(t("leaderboard.refresh"), _sync_global_leaderboard, TEAL, retrying), Rect2(rect.position + Vector2(86, 454), Vector2(rect.size.x - 172, 40)), "plate", TEAL, 15)
-		refresh.name = "RefreshLeaderboardButton"
-
 
 func _render_leaderboard_column(heading: String, records: Array[Dictionary], rect: Rect2, is_local: bool) -> void:
 	_heading(screen_layer, heading, 15, TEAL if is_local else EMBER, Rect2(rect.position, Vector2(rect.size.x, 26)), HORIZONTAL_ALIGNMENT_CENTER)

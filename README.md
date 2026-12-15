@@ -339,3 +339,8 @@ Existing native checks include scripts/smoke_test.gd, test/boot_loading_test.gd,
 `scripts/manus/preview/tuning_adapter.gd`. Preserve run/battle/turn consumer timing and multiplayer authority.
 `_start_battle` snapshots NEXT BATTLE values; board-capacity checks and enrage logic keep that snapshot until the
 next battle. Other parameters are consumed at their named actions. Addon Apply never writes local tuning drafts.
+
+
+## 当前游戏：奶蛋对决
+
+本项目是基于此 Godot 卡牌模板开发的简体中文、单人卡牌 Roguelike；当前项目需求、已作决定、验证命令与接手边界请先阅读 [`PROJECT_HANDOFF.md`](PROJECT_HANDOFF.md)。该游戏不开启在线功能；仓库首页上游模板文档中提及的联机服务器不是本游戏需求。

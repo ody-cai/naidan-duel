@@ -2,10 +2,10 @@ class_name CardDatabase
 extends RefCounted
 
 const ART := {
-    "title_kitchen": preload("res://assets/template/cardgame/title_kitchen.webp"),
+	"title_kitchen": preload("res://assets/share/title-background.png"),
     "battle_board": preload("res://assets/template/cardgame/battle_board.webp"),
     "kitchen_break": preload("res://assets/template/cardgame/kitchen_break.webp"),
-    "chef_sama": preload("res://assets/template/cardgame/chef_sama.webp"),
+	"chef_sama": preload("res://assets/share/favicon.png"),
     "icon_sword": preload("res://assets/template/cardgame/icon_sword.webp"),
     "icon_shield": preload("res://assets/template/cardgame/icon_shield.webp"),
     "leaderboard_crest": preload("res://assets/template/cardgame/leaderboard_crest.png"),

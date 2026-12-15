@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "title": "奶蛋对决",
+  "description": "组建奶蛋伙伴卡组，打出战术连招，精准击败对手收集梗点与奶霜，在每场对决间成长，挑战热梗大王。",
+  "defaultCaptions": {
+    "x": "来玩《奶蛋对决》：组卡、接梗、一路打到最终对决！",
+    "facebook": "奶蛋伙伴集结，奶蛋对决开打！",
+    "reddit": "《奶蛋对决》是一款单人卡牌 Roguelike，快来试试你的套牌构筑。",
+    "discord": "奶蛋对决：单人卡牌对战，接梗升级，挑战热梗大王。"
+  },
+  "assets": {
+    "favicon": "assets/share/favicon.png"
+  }
+}

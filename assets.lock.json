@@ -1,13 +1,37 @@
 {
   "version": 2,
   "groups": {
+    "share": {
+      "name": "Share",
+      "order": 20
+    },
     "template": {
       "name": "Template",
       "order": 0
+    },
+    "game-art": {
+      "name": "游戏美术",
+      "order": 1
     }
   },
   "bundles": {},
   "assets": {
+    "assets/share/favicon.png": {
+      "path": "/manus-storage/public/game/sha256/680cc7ff394eca7938a4f1fb5cd41f12f9258cc51396e4bc286c2c613e4e8b01.png",
+      "sha256": "sha256:680cc7ff394eca7938a4f1fb5cd41f12f9258cc51396e4bc286c2c613e4e8b01",
+      "size": 3946925,
+      "assetType": "image",
+      "groupId": "game-art",
+      "used": true
+    },
+    "assets/share/title-background.png": {
+      "path": "/manus-storage/public/game/sha256/29526faf1507325e11a9096b32a620a6b1bbc45ffc8aa00b8ba238c568219dce.png",
+      "sha256": "sha256:29526faf1507325e11a9096b32a620a6b1bbc45ffc8aa00b8ba238c568219dce",
+      "size": 5349790,
+      "assetType": "image",
+      "groupId": "game-art",
+      "used": true
+    },
     "assets/template/cardgame/banquet_tyrant.webp": {
       "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/03/14218001017b655a63eff0bf89b9244ac4a0e7055ed0fdfa25d527814ce2483c.webp",
       "sha256": "sha256:14218001017b655a63eff0bf89b9244ac4a0e7055ed0fdfa25d527814ce2483c",
@@ -70,7 +94,7 @@
       "size": 127478,
       "assetType": "image",
       "groupId": "template",
-      "used": true
+      "used": false
     },
     "assets/template/cardgame/coal_squire.webp": {
       "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/03/20a7692f5a55e3763710cbbaf303f9af4956937ce3efa5c5ef943d48366a91c0.webp",
@@ -782,7 +806,7 @@
       "size": 98108,
       "assetType": "image",
       "groupId": "template",
-      "used": true
+      "used": false
     },
     "assets/template/cardgame/truffle_knight.webp": {
       "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/03/ec8ff06d4b3cf3622b0186f9d826dffcaf1f0703ad7b98e2939a63396c7c5566.webp",
@@ -824,6 +848,14 @@
       "groupId": "template",
       "used": true
     },
+    "assets/template/fonts/ManusCC0-Bold.woff2": {
+      "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/30/48c1f3452238f29eb1fe4b8bddfe8fd4045045a5c26657307b8862993488148e.bin",
+      "sha256": "sha256:48c1f3452238f29eb1fe4b8bddfe8fd4045045a5c26657307b8862993488148e",
+      "size": 10308,
+      "assetType": "font",
+      "groupId": "template",
+      "used": true
+    },
     "assets/template/fonts/NotoSansSC-VF.subset.woff2": {
       "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/25/game-template/game-generic/2026.09.25-typography-v1/38f4c5f927f746b3dfa4c3a5d7edf0b7a3e828e27438418fa54f9e1565289412/assets/template/fonts/NotoSansSC-VF.subset.woff2",
       "sha256": "sha256:38f4c5f927f746b3dfa4c3a5d7edf0b7a3e828e27438418fa54f9e1565289412",
@@ -854,15 +886,7 @@
       "size": 618199,
       "assetType": "image",
       "groupId": "template",
-      "used": true
-    },
-    "assets/template/fonts/ManusCC0-Bold.woff2": {
-      "assetType": "font",
-      "groupId": "template",
-      "used": true,
-      "path": "https://d1oupeiobkpcny.cloudfront.net/assets/dashboard/materials/2026/09/30/48c1f3452238f29eb1fe4b8bddfe8fd4045045a5c26657307b8862993488148e.bin",
-      "sha256": "sha256:48c1f3452238f29eb1fe4b8bddfe8fd4045045a5c26657307b8862993488148e",
-      "size": 10308
+      "used": false
     }
   }
 }
