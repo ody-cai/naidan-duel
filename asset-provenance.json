@@ -2261,8 +2261,7 @@
       "license": {},
       "origin": "unknown",
       "referenceEvidence": [
-        "scripts/juice_director.gd",
-        "scripts/multiplayer.gd"
+        "scripts/juice_director.gd"
       ],
       "regions": [],
       "sha256": "sha256:ee40ebcbf95090673e8d672b18aa3a1e5183365bf6db0ea78caddeb73d496298",
@@ -2272,8 +2271,7 @@
       "status": "present",
       "transformations": [],
       "useEvidence": [
-        "scripts/juice_director.gd",
-        "scripts/multiplayer.gd"
+        "scripts/juice_director.gd"
       ],
       "used": true,
       "usedBy": []

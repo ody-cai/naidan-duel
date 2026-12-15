@@ -265,8 +265,6 @@ func _ready() -> void:
 	_apply_tweak_live_state()
 	show_title()
 	suppress_juice = false
-	if OS.has_feature("web") and bool(JavaScriptBridge.eval("(() => { const p = new URLSearchParams(location.hash.slice(1)); return p.has('room') && p.has('invite'); })()")):
-		get_tree().call_deferred("change_scene_to_file", "res://scenes/multiplayer.tscn")
 
 
 func _setup_presentation_layers() -> void:

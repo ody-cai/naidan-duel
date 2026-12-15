@@ -1,8 +1,8 @@
-# Game Template — Godot Browser Card Battler
+# 奶蛋对决 (Naidan Duel) — Godot Browser Card Battler
+
+Single-player card roguelike. This project is offline only: the template's online multiplayer code, scenes, service config and tests have been removed, and the game does not use a server, online leaderboard, login or any network API. `PROJECT_HANDOFF.md` records the scope; `template-provenance.json` still lists the upstream template files and is kept as the provenance record.
 
 This versioned source is owned by the Webdev Addon. Use the installed Game workflow for initialization, preview, release and publishing. Matching gameplay source: template-provenance.json. Existing projects are never overwritten by a new starter.
-
-For online multiplayer, read [the shared service guide](docs/game-multiplayer.md). The matching server-v4 service is deployed separately. Configure the public endpoint in project multiplayer/config.json; Addon publications do not inherit Sandbox operator environment variables. Native service tests use GAME_CARD_SERVER_SOURCE pointing to the matching game-card-server/src/server.mjs.
 
 ## Shared game-development workflow
 

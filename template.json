@@ -4,7 +4,7 @@
   "game_genre": "trading-card",
   "status": "ready",
   "name": "Trading Card Game",
-  "description": "A Godot 4.7 card-game foundation with a solo culinary campaign and exactly two-player, invite-only browser PvP. A dedicated WSS server owns gameplay, private hands, selectable starter decks, cosmetic heroes, one legendary per deck, readiness, reconnects and mutual rematches. Public multiplayer requires a running authoritative server endpoint.",
+  "description": "A Godot 4.7 single-player card roguelike. Build a deck of Naidan (奶蛋) allies, play tactical combos, defeat enemies with exact kills to harvest ingredients, craft cards between battles and challenge the final boss. Offline only: no server, no online multiplayer, no remote leaderboard, no login.",
   "capabilities": [
     "static"
   ]
