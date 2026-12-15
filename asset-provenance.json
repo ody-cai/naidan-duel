@@ -50,20 +50,29 @@
     },
     "assets/template/cardgame/banquet_tyrant.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:14218001017b655a63eff0bf89b9244ac4a0e7055ed0fdfa25d527814ce2483c",
+      "sha256": "sha256:32de91f416d63e17829567ba9246911e7bb134a597ee3cab0aa8715027748048",
       "shipped": true,
-      "size": 90700,
+      "size": 102646,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -92,22 +101,31 @@
       "used": true,
       "usedBy": []
     },
-    "assets/template/cardgame/bell_of_the_last_service.png": {
+    "assets/template/cardgame/bell_of_the_last_service.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:2588cf2fb68a74bde7f2e6ed25f3282547079f8fa8dbe83c7e801065a706ee35",
+      "sha256": "sha256:a39fb3b36cc69a637951cc7e44f37cc8f97df9e5fbd697858d5add86434a4af7",
       "shipped": true,
-      "size": 397943,
+      "size": 61924,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -116,20 +134,29 @@
     },
     "assets/template/cardgame/braised_bulwark.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:f03a0ae7ab740706dc0fd9356e41fa681942f97a6fbaaf71fa380b853ed977c7",
+      "sha256": "sha256:2f380dd65e866bcc44c5539642b8cfada99d8709bb89e9592e93ca09bdabe0ad",
       "shipped": true,
-      "size": 56402,
+      "size": 69840,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -138,20 +165,29 @@
     },
     "assets/template/cardgame/broth_elemental.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:e7f5be42ea26eecb1f0ca42f950ed5513ef06a6eaffcab49dafef6cbca9bea91",
+      "sha256": "sha256:cea49cb2ffc72779a7da6e1d43b60e1d968bd991b9e564255eecf8561f84b77a",
       "shipped": true,
-      "size": 76826,
+      "size": 50160,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -182,20 +218,29 @@
     },
     "assets/template/cardgame/cellar_rat.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:9953bed8029e4e79a88b56efe99931e29bf7301806383c5fd96db831ac8a5f51",
+      "sha256": "sha256:4653a7def5693c347a4f362a94ba04132c63b2e586e0081e8f5bffcdcdb247e8",
       "shipped": true,
-      "size": 54882,
+      "size": 34928,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -222,20 +267,29 @@
     },
     "assets/template/cardgame/coal_squire.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:20a7692f5a55e3763710cbbaf303f9af4956937ce3efa5c5ef943d48366a91c0",
+      "sha256": "sha256:68e5e59bcdedaacc75473a8590133062d8f128365ea1191267e7fc3ec472d77a",
       "shipped": true,
-      "size": 42702,
+      "size": 31874,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -244,20 +298,29 @@
     },
     "assets/template/cardgame/cursed_onion.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:a36696ceda92d670715595aec362579532ae7b68c34fb7aff2062f62d4112805",
+      "sha256": "sha256:3a1d050b7ca5542fb4b49bd3e32331dc5bd16fbb7e712b946c2c4f10172aed3f",
       "shipped": true,
-      "size": 94842,
+      "size": 28512,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -530,20 +593,29 @@
     },
     "assets/template/cardgame/dough_golem.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:d190f2278ef84406103dba842623511dc1dcf85384ef43d57750980a5dd753a8",
+      "sha256": "sha256:aa5f950ae101d7e8db0a4819fef49c2fb5cde28140f98f3e90155c593c816e0b",
       "shipped": true,
-      "size": 71676,
+      "size": 44000,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -552,20 +624,29 @@
     },
     "assets/template/cardgame/dragonpepper_roast.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:77527c7c99502e560966f9e17b8ea7983d7a0716034f965c80d05deba686c9a9",
+      "sha256": "sha256:1bea83f3bc13c6e05ee70a5e1b79cd7aae9e75aec30519fa4e3ba9a70c0a2003",
       "shipped": true,
-      "size": 81270,
+      "size": 65362,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -574,20 +655,29 @@
     },
     "assets/template/cardgame/ember_butcher.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:200c713811f2afe6aafe04acb31bba5b5eb5276422d54d48946c34909e8df834",
+      "sha256": "sha256:c887c874fdd99d913599c084779705886a9f019cd3fc4c330c75c12805a22c3d",
       "shipped": true,
-      "size": 70494,
+      "size": 64898,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -596,20 +686,29 @@
     },
     "assets/template/cardgame/gravy_specter.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:e8334f5b4de47b47ad483041053199d8f9f316642720ef189809cbf9356714c9",
+      "sha256": "sha256:a74570a59f4a740d036b6aa4d16b9d9a3aabe2984295639a40014884be502c7e",
       "shipped": true,
-      "size": 69494,
+      "size": 37562,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -926,20 +1025,29 @@
     },
     "assets/template/cardgame/kitchen_guard.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:9b665fb4ddcc1c13f287e8d34107ea9a0c57707d1e5c481aa9f02d2739ad3596",
+      "sha256": "sha256:687952205362bcd40620ee0fd3aa2b3450b6fcb3b7cb35ace82dd9c1d7386732",
       "shipped": true,
-      "size": 55020,
+      "size": 56154,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1168,20 +1276,29 @@
     },
     "assets/template/cardgame/leftover_stew.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:0ac62ef3d494481cda06a2360c4a2b2809846f12f31061a4517528398bcbd0fa",
+      "sha256": "sha256:712505d843967bd95b7c2a3b077a94806237d75a08ceab1c53ec603ab4cae066",
       "shipped": true,
-      "size": 47912,
+      "size": 69376,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1212,20 +1329,29 @@
     },
     "assets/template/cardgame/meat_mimic.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:44465932c36b3eb438a70077a9e06d8dbacc268bf43b11248c770760e74ca261",
+      "sha256": "sha256:50a671a04d270b41e92936931b95caad3decaa7da12365de4ea0c41e0505acfa",
       "shipped": true,
-      "size": 53304,
+      "size": 40886,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1234,42 +1360,60 @@
     },
     "assets/template/cardgame/mise_en_place.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:ec1888ab8bfc76bb8057cdee6c8cb15a5738af0ab2cb77662b54f30ec0a6dfae",
+      "sha256": "sha256:d75c17b26fff8cdb1bfdf4d191aee5978d782b506abe6680dd998c59f853b724",
       "shipped": true,
-      "size": 103798,
+      "size": 81684,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
       "used": true,
       "usedBy": []
     },
-    "assets/template/cardgame/mise_the_thousand_handed.png": {
+    "assets/template/cardgame/mise_the_thousand_handed.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:24856311bd0973c2e076e9e013e75a1d5389638d99ee774383fdc273fa2b73e0",
+      "sha256": "sha256:00998545eda4ffdfb8931af3acb9a5e4fb76df6e4cad1459e193196a5fe0f6a8",
       "shipped": true,
-      "size": 267438,
+      "size": 70254,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1278,20 +1422,29 @@
     },
     "assets/template/cardgame/mold_monarch.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:4cfd22b7bb98e0a8746b0b6a40c8d5c63af3a7e66558940ad6364a4827ef7de7",
+      "sha256": "sha256:3637d8b7c80d42238d62580ca8339c6d5ae670da9f28bb411217a6365bc229c7",
       "shipped": true,
-      "size": 81510,
+      "size": 54108,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1300,20 +1453,29 @@
     },
     "assets/template/cardgame/moldling.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:c2ed59cd124d9aec556a428a7056fd2b8bae44ffc77f1385bbcd3a9c280233d5",
+      "sha256": "sha256:ca5feb66be193a7edae234f0c0b9675a2ba93b0e9507cde3d47613b8e356f5c7",
       "shipped": true,
-      "size": 57182,
+      "size": 33988,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1322,20 +1484,29 @@
     },
     "assets/template/cardgame/mooncap_broth.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:f43a1d3b35f63fd43cc5f406417629bd8ce111be969c60b5164e7fc365ce8bce",
+      "sha256": "sha256:81df1fb8c0e51f9c809ab332902d7a723bcff9acfaaa430a9f58ea0d9ccba81e",
       "shipped": true,
-      "size": 65326,
+      "size": 70842,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1384,20 +1555,29 @@
     },
     "assets/template/cardgame/pan_paladin.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:b1d8623d87c5e64dc75b9a936f5160b718148e88654d2f0436c0923dc45046c1",
+      "sha256": "sha256:ed9bcf8b6c8c910c77cf63e056acc90a2527996fdbd52753bcc91c9e9b001011",
       "shipped": true,
-      "size": 56686,
+      "size": 45122,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1406,20 +1586,29 @@
     },
     "assets/template/cardgame/pepper_mage.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:faab505e0495f51ac2e44bc6fc811096639665d26437665e3520a6f9312ce7f3",
+      "sha256": "sha256:0b9d25624e6a77f86e9ff243b1d686ba2ea0bb72efd03aa1549478c17cef126a",
       "shipped": true,
-      "size": 57858,
+      "size": 40020,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1428,20 +1617,29 @@
     },
     "assets/template/cardgame/pickle_imp.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:59c5d795fa1b99ce82250a98e4690631056452b5d5fb7c3205a788b26bbe6ef3",
+      "sha256": "sha256:9e6a729f09c6b5758cc622ffec9461741ce4b36ed9cd3b3bea979e78424a9a57",
       "shipped": true,
-      "size": 57150,
+      "size": 34894,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1450,20 +1648,29 @@
     },
     "assets/template/cardgame/picklemancer.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:6b73328f1e02e39e8508e13ed99d6800aa3d11e1701bcf5fc2320d9825cd31b6",
+      "sha256": "sha256:d818381e14abe4a8f40351500d3418cbba105ef0e324b177396a046e92c71a82",
       "shipped": true,
-      "size": 89564,
+      "size": 67224,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1472,20 +1679,29 @@
     },
     "assets/template/cardgame/precise_chop.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:cecef41519d1d033093f4fbb962d76cf19d5d81ccf80c9232e82b2f5c8ecc265",
+      "sha256": "sha256:1889581dac6b45b5a5de0ae5964406dcc24d1191c00eeb2ac50cc5fa4ca9b369",
       "shipped": true,
-      "size": 59844,
+      "size": 39028,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1494,20 +1710,29 @@
     },
     "assets/template/cardgame/searing_arc.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:4416b1863407d77a3b016afe0f186d4e0573cbf9f0a9e0844e70aedd21d6732f",
+      "sha256": "sha256:d8759b973f37116fe8cd914e06a435402fe648c52cfcce1ba871e235f28f2978",
       "shipped": true,
-      "size": 104916,
+      "size": 51374,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -1516,20 +1741,29 @@
     },
     "assets/template/cardgame/seasoned_strike.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:13f3986fd664eaaad7f7140cdf433c7abf3f5cfa7c882d273c4f43632d5a9afd",
+      "sha256": "sha256:2a49fdfa398dbc9d08214fb3e0bc5d9ac04fbb2a9bee7e23a302eee83987ea83",
       "shipped": true,
-      "size": 75742,
+      "size": 53198,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -2154,22 +2388,31 @@
       "used": true,
       "usedBy": []
     },
-    "assets/template/cardgame/the_sovereign_cleaver.png": {
+    "assets/template/cardgame/the_sovereign_cleaver.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:cf7a26132db2c989ea4053f008e7f0f88fa1d4a0ab1c352952aef8743a6932c5",
+      "sha256": "sha256:ddc75b2da58c394cb6d49a18f079a310fa5fb77b7eb21ba69cd122cf0f8f7069",
       "shipped": true,
-      "size": 372948,
+      "size": 63464,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -2196,20 +2439,29 @@
     },
     "assets/template/cardgame/truffle_knight.webp": {
       "declaredUseEvidence": [],
-      "generator": {},
+      "generator": {
+        "note": "原创奶蛋主题卡面，AI 生成后裁切右下角水印并居中裁至 1060x890",
+        "tool": "WorkBuddy ImageGen"
+      },
       "inputs": [],
-      "license": {},
-      "origin": "unknown",
+      "license": {
+        "note": "本项目原创生成素材，不含第三方 IP 图像；不代表任何官方授权"
+      },
+      "origin": "ai",
       "referenceEvidence": [
         "scripts/card_database.gd"
       ],
       "regions": [],
-      "sha256": "sha256:ec8ff06d4b3cf3622b0186f9d826dffcaf1f0703ad7b98e2939a63396c7c5566",
+      "sha256": "sha256:aafe2b6861cf13401b06fe9b7cb432680a9ba5f91a2183e37ddef62ab2e133a5",
       "shipped": true,
-      "size": 52176,
+      "size": 55426,
       "source": {},
       "status": "present",
-      "transformations": [],
+      "transformations": [
+        "crop_watermark",
+        "center_crop_1060x890",
+        "webp_q90"
+      ],
       "useEvidence": [
         "scripts/card_database.gd"
       ],
@@ -2520,9 +2772,9 @@
     },
     "origins": {
       "ai": {
-        "retained": 0,
-        "shipped": 0,
-        "used": 0
+        "retained": 28,
+        "shipped": 28,
+        "used": 28
       },
       "catalog": {
         "retained": 0,
@@ -2673,12 +2925,16 @@
         {
           "description": "覆盖连续战斗所需的敌人及首领形象，通过轮廓、表情和配色清楚区分威胁等级、战斗意图与关卡推进。",
           "id": "enemy_nai_egg",
-          "label": "敌方奶蛋角色组"
+          "label": "敌方奶蛋角色组",
+          "reasons": [],
+          "status": "fulfilled"
         },
         {
           "description": "覆盖攻击、防御、烹饪与配方等核心卡牌类别，让你能从画面快速辨认牌的用途，同时维持统一的可爱主题。",
           "id": "tactical_card_art",
-          "label": "奶蛋战术卡牌插画"
+          "label": "奶蛋战术卡牌插画",
+          "reasons": [],
+          "status": "fulfilled"
         },
         {
           "description": "沿用并重新主题化模板的卡牌框体、稀有度与类别底板；优先适配既有布局，不改变卡牌交互或增加不必要的视觉层级。",
@@ -2707,8 +2963,12 @@
         }
       ]
     },
+    "fulfilledRoles": 2,
     "overflowEvents": 0,
-    "resolutions": {},
+    "resolutions": {
+      "enemy_nai_egg": "7 张敌方卡 + 4 张首领立绘已替换，冷灰紫/深紫红配色与玩家暖米色区分",
+      "tactical_card_art": "24 张原创奶蛋卡面已替换模板厨房题材插画（17 玩家卡 + 7 敌方卡）"
+    },
     "version": 1
   }
 }

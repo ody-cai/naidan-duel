@@ -124,3 +124,6 @@ node_modules/
 
 # Subset OFL fonts restore from assets.lock.json.
 /assets/template/fonts/**/*.woff2
+
+# WorkBuddy local working directory
+.workbuddy/
