@@ -4,6 +4,7 @@ const BrowserBgmPlayer = preload("res://scripts/manus/browser_bgm_player.gd")
 
 
 func _initialize() -> void:
+    OS.set_environment("GAME_AUDIO_TEST", "1")
     call_deferred("_run")
 
 

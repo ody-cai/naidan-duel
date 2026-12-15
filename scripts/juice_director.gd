@@ -108,13 +108,18 @@ func _exit_tree() -> void:
     if is_instance_valid(music_player):
         music_player.stop()
         music_player.stream = null
+        music_player.free()
+        music_player = null
     if is_instance_valid(voiceover_player):
         voiceover_player.stop()
         voiceover_player.stream = null
+        voiceover_player.free()
+        voiceover_player = null
     for player in _active_audio_players.duplicate():
         if is_instance_valid(player):
             player.stop()
             player.stream = null
+            player.free()
     _active_audio_players.clear()
     active_audio = 0
 
@@ -125,7 +130,8 @@ func _start_music() -> void:
     music_player.stream = BGM_STREAM
     music_player.bus = "Music"
     add_child(music_player)
-    music_player.play()
+    if DisplayServer.get_name() != "headless" or OS.get_environment("GAME_AUDIO_TEST") == "1":
+        music_player.play()
     music_player.stream_paused = muted
 
 
@@ -513,6 +519,9 @@ func play_sfx(kind: String, volume_db := -7.0, variation := true) -> void:
     var stream := SFX_STREAMS.get(kind) as AudioStream
     if stream == null:
         push_warning("Unknown authored SFX cue: %s" % kind)
+        return
+    if DisplayServer.get_name() == "headless" and OS.get_environment("GAME_AUDIO_TEST") != "1":
+        sfx_played.emit(kind)
         return
     var player := AudioStreamPlayer.new()
     player.stream = stream
