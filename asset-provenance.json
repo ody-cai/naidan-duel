@@ -1342,7 +1342,7 @@
       "used": true,
       "usedBy": []
     },
-    "assets/template/cardgame/music/emberpan_midnight_service.wav": {
+    "assets/template/cardgame/music/emberpan_midnight_service.ogg": {
       "declaredUseEvidence": [],
       "generator": {},
       "inputs": [],
@@ -1352,9 +1352,9 @@
         "scripts/juice_director.gd"
       ],
       "regions": [],
-      "sha256": "sha256:7e571f301ebd1265da8508d7592c8d1b8babb76df788be5e457e8277046ad19e",
+      "sha256": "sha256:fe399090daad432c1d44dd4591b4458ef70836109512dc1e7ac1d2a8a714fb7a",
       "shipped": true,
-      "size": 15840044,
+      "size": 1489960,
       "source": {},
       "status": "present",
       "transformations": [],
@@ -1362,6 +1362,24 @@
         "scripts/juice_director.gd"
       ],
       "used": true,
+      "usedBy": []
+    },
+    "assets/template/cardgame/music/emberpan_midnight_service.wav": {
+      "declaredUseEvidence": [],
+      "generator": {},
+      "inputs": [],
+      "license": {},
+      "origin": "unknown",
+      "referenceEvidence": [],
+      "regions": [],
+      "sha256": "sha256:7e571f301ebd1265da8508d7592c8d1b8babb76df788be5e457e8277046ad19e",
+      "shipped": false,
+      "size": 15840044,
+      "source": {},
+      "status": "present",
+      "transformations": [],
+      "useEvidence": [],
+      "used": false,
       "usedBy": []
     },
     "assets/template/cardgame/pan_paladin.webp": {
@@ -2461,9 +2479,9 @@
         "sourcePaths": []
       }
     ],
-    "pckSha256": "sha256:2e3f089f9a9ae1ca71b4b2e32e0e763f0fa4549e2a82496665c107748476abaa",
+    "pckSha256": "sha256:4fe3ab19acf388a7113a7d3603edc5f451ac7e8f201b1ab2cb2b366a6ab83369",
     "profile": "preview",
-    "sourceFingerprint": "sha256:477f40fc5b409b9d818eccf6e692fcd722a17cdfd5a28603d61b8ccc6c08e4d1"
+    "sourceFingerprint": "sha256:540e1257afda43dddd0bf16e2ea48a0ac777e42380b2d0eb8ca6aa158c6b7a07"
   },
   "procedures": {},
   "summary": {
@@ -2496,7 +2514,7 @@
     },
     "files": {
       "downloaded": 0,
-      "retained": 109,
+      "retained": 110,
       "shipped": 109,
       "used": 106
     },
@@ -2532,7 +2550,7 @@
         "used": 1
       },
       "unknown": {
-        "retained": 107,
+        "retained": 108,
         "shipped": 107,
         "used": 104
       }

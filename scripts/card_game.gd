@@ -128,7 +128,6 @@ var screen_layer: Control
 var juice: EmberpanJuiceDirector
 var target_line: EmberpanTargetLine
 var tweaks: EmberpanRuntimeTweakControls
-var leaderboard: EmberpanLeaderboardClient
 var pause_input_router: Node
 var tutorial_canvas: CanvasLayer
 var tutorial_callout: EmberpanTutorialCallout
@@ -203,7 +202,6 @@ var claimed_legendary_ids: Array[String] = []
 var run_result := ""
 var player_name := ""
 var local_scores: Array[Dictionary] = []
-var pending_global_submissions: Array[Dictionary] = []
 var last_run_score := 0
 var last_run_submission_id := ""
 var _battle_tweak_values: Dictionary = {}
@@ -293,11 +291,6 @@ func _setup_presentation_layers() -> void:
 
 	tweaks = get_node("/root/RuntimeTuning")
 	tweaks.value_changed.connect(_on_tweak_value_changed)
-
-	leaderboard = LEADERBOARD_CLIENT.new()
-	leaderboard.name = "LeaderboardClient"
-	leaderboard.state_changed.connect(_on_leaderboard_state_changed)
-	add_child(leaderboard)
 
 	pause_input_router = PAUSE_INPUT_ROUTER.new()
 	pause_input_router.name = "PauseInputRouter"
@@ -2123,15 +2116,12 @@ func _finish_run(victory: bool) -> void:
 	last_run_score = LEADERBOARD_CLIENT.calculate_score(submission)
 	last_run_submission_id = String(submission.submission_id)
 	last_run_ranked_eligible = run_ranked_eligible
-	if run_ranked_eligible:
-		pending_global_submissions.append(submission.duplicate(true))
 	_record_local_score(submission)
 	_save_stats()
 	battle_finished.emit(victory)
 	_queue_juice_event({"kind": "victory" if victory else "defeat"})
 	_render_end()
 	screen_changed.emit(screen_name)
-	call_deferred("_submit_pending_global")
 
 
 func _make_run_submission(victory: bool) -> Dictionary:
@@ -2161,31 +2151,6 @@ func _record_local_score(submission: Dictionary) -> void:
 	LEADERBOARD_CLIENT.sort_entries(local_scores)
 	if local_scores.size() > LEADERBOARD_CLIENT.LOCAL_LIMIT:
 		local_scores.resize(LEADERBOARD_CLIENT.LOCAL_LIMIT)
-
-
-func _sync_global_leaderboard() -> void:
-	# 《奶蛋对决》只保留本地排行榜，不发出网络请求。
-	return
-
-
-func _submit_pending_global() -> void:
-	return
-
-
-func _on_leaderboard_state_changed() -> void:
-	if leaderboard.status == "ready" and leaderboard.last_operation == "submit" and not pending_global_submissions.is_empty():
-		pending_global_submissions.pop_front()
-		_save_stats()
-		if not pending_global_submissions.is_empty():
-			call_deferred("_submit_pending_global")
-	if screen_name not in ["title", "end"]:
-		return
-	if chef_name_input != null and is_instance_valid(chef_name_input) and chef_name_input.has_focus():
-		return
-	if screen_name == "title":
-		_render_title()
-	else:
-		_render_end()
 
 
 func _commit_player_name(value: String) -> void:
@@ -3623,12 +3588,10 @@ func _texture(texture: Texture2D, mode := TextureRect.STRETCH_KEEP_ASPECT_CENTER
 
 # ---------------------------------------------------------------- tavern presentation helpers
 
-## Focus a freshly built control once the frame settles, unless a re-render replaced it meanwhile.
+## Focus a freshly built control only while it remains visible in the current screen tree.
 func _defer_focus(control: Control) -> void:
-	(func():
-		if is_instance_valid(control) and control.is_inside_tree() and control.is_visible_in_tree():
-			control.grab_focus()
-	).call_deferred()
+	if is_instance_valid(control) and control.is_inside_tree() and control.is_visible_in_tree():
+		control.grab_focus()
 
 
 func _motion_full() -> bool:
@@ -4216,10 +4179,7 @@ func _render_leaderboard_column(heading: String, records: Array[Dictionary], rec
 	_heading(screen_layer, heading, 15, TEAL if is_local else EMBER, Rect2(rect.position, Vector2(rect.size.x, 26)), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_label(t("leaderboard.columns"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(2, 27), Vector2(rect.size.x - 4, 18)))
 	if records.is_empty():
-		var empty_text := t("leaderboard.empty.local" if is_local else "leaderboard.empty.global")
-		if not is_local and leaderboard != null and leaderboard.status in ["offline", "error"]:
-			empty_text = t("leaderboard.empty.unavailable")
-		_place(_label(empty_text, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(8, 82), Vector2(rect.size.x - 16, 82)))
+		_place(_label(t("leaderboard.empty.local"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(8, 82), Vector2(rect.size.x - 16, 82)))
 	for index in range(LEADERBOARD_CLIENT.DISPLAY_LIMIT):
 		var row_rect := Rect2(rect.position + Vector2(0, 50 + index * 43), Vector2(rect.size.x, 38))
 		if index >= records.size():
@@ -5983,18 +5943,6 @@ func _load_stats() -> void:
 	LEADERBOARD_CLIENT.sort_entries(local_scores)
 	if local_scores.size() > LEADERBOARD_CLIENT.LOCAL_LIMIT:
 		local_scores.resize(LEADERBOARD_CLIENT.LOCAL_LIMIT)
-	pending_global_submissions.clear()
-	var saved_pending = parsed.get("pending_global_submissions", [])
-	if saved_pending is Array:
-		for pending in saved_pending:
-			if pending is Dictionary and int(pending.get("score_version", 0)) == LEADERBOARD_CLIENT.SCORE_VERSION:
-				pending_global_submissions.append(pending.duplicate(true))
-	elif parsed.get("pending_global_submission", {}) is Dictionary:
-		var legacy_pending: Dictionary = parsed.get("pending_global_submission", {})
-		if not legacy_pending.is_empty() and int(legacy_pending.get("score_version", 0)) == LEADERBOARD_CLIENT.SCORE_VERSION:
-			pending_global_submissions.append(legacy_pending.duplicate(true))
-
-
 func _saved_int(payload: Dictionary, key: String, fallback: int, minimum: int, maximum: int = 2147483647) -> int:
 	var value: Variant = payload.get(key, fallback)
 	return clampi(int(value), minimum, maximum) if value is int or value is float else fallback
@@ -6031,7 +5979,6 @@ func _save_stats() -> void:
 	payload.captions_enabled = captions_enabled
 	payload.player_name = player_name
 	payload.local_scores = local_scores
-	payload.pending_global_submissions = pending_global_submissions
 	var save_error := ATOMIC_JSON.save_dictionary(SAVE_PATH, payload)
 	if save_error != OK:
 		push_warning("Could not save player statistics: %s" % error_string(save_error))

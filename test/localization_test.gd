@@ -20,9 +20,19 @@ func _find_named_button(node: Node, button_name: StringName) -> Button:
     if node is Button and node.name == button_name:
         return node as Button
     for child: Node in node.get_children():
-        var match := _find_named_button(child, button_name)
-        if match != null:
-            return match
+        var found := _find_named_button(child, button_name)
+        if found != null:
+            return found
+    return null
+
+
+func _find_button_with_prefix(node: Node, prefix: String) -> Button:
+    if node is Button and (node as Button).text.begins_with(prefix):
+        return node as Button
+    for child: Node in node.get_children():
+        var found := _find_button_with_prefix(child, prefix)
+        if found != null:
+            return found
     return null
 
 
@@ -70,7 +80,7 @@ func _assert_database_keys() -> void:
 
 func _assert_chinese_glyph_coverage() -> void:
     var file := FileAccess.open("res://localization/zh-CN.json", FileAccess.READ)
-    _expect(file != null, "Chinese catalog can be read for glyph validation")
+    _expect(file != null, "Simplified Chinese catalog can be read for glyph validation")
     if file == null:
         return
     var catalog: Variant = JSON.parse_string(file.get_as_text())
@@ -78,7 +88,7 @@ func _assert_chinese_glyph_coverage() -> void:
     if not catalog is Dictionary:
         return
     var font := load(L10N.UI_FONT_PATH) as Font
-    _expect(font != null, "Figtree UI font and its Noto Sans SC fallback load")
+    _expect(font != null, "game UI font chain loads")
     if font == null:
         return
     var missing := PackedInt32Array()
@@ -92,9 +102,9 @@ func _assert_chinese_glyph_coverage() -> void:
 
 
 func _assert_card_descriptions_fit(game: Node) -> void:
-    var uid := 9100
     for locale: String in L10N.SUPPORTED_LOCALES:
         L10N.set_locale(locale)
+        var uid := 9100
         for card_id: String in DB.CARDS:
             var card := game._card_button({"id": card_id, "uid": uid, "servings": 2}, 0, 126.0, 190.0, true, true) as Button
             uid += 1
@@ -106,43 +116,35 @@ func _assert_card_descriptions_fit(game: Node) -> void:
                 "%s card description fits without truncation in %s" % [card_id, locale]
             )
             card.free()
-    L10N.set_locale("en")
+    L10N.set_locale("zh-CN")
 
 
 func _run() -> void:
-    _expect(L10N.validate_catalogs().is_empty(), "English and Chinese catalogs have matching keys and placeholders")
-    _expect(L10N.catalog_keys("en").size() >= 500, "catalog covers all game and tuning copy")
+    _expect(L10N.SUPPORTED_LOCALES == ["zh-CN"], "the shipped catalog is pinned to Simplified Chinese")
+    _expect(L10N.available_locales() == PackedStringArray(["zh-CN"]), "only Simplified Chinese is exposed to players")
+    _expect(not L10N.set_locale("en") and L10N.current_locale() == "zh-CN", "unsupported English selection cannot change the game locale")
+    for system_locale: String in ["zh", "zh_CN", "zh-CN", "zh-Hans-CN", "zh_TW", "ZH-hk", "en", "fr-FR", "ja_JP", ""]:
+        _expect(L10N.locale_for_system(system_locale) == "zh-CN", "system locale %s keeps the game in Simplified Chinese" % system_locale)
+    _expect(L10N.validate_catalogs().is_empty(), "the supported catalog parses without placeholder or key errors")
+    _expect(not L10N.catalog_keys("zh-CN").is_empty(), "Simplified Chinese catalog contains game copy")
     _assert_chinese_glyph_coverage()
-    _expect(ThemeDB.fallback_font.get_font_name().begins_with("Figtree"), "project-wide primary font is Figtree")
-    var primary := load("res://assets/template/fonts/ui_regular.tres") as FontVariation
-    _expect(primary.base_font.resource_path.ends_with("Figtree-VF.subset.woff2"), "approved Figtree body face")
-    _expect(primary.fallbacks.size() == 1 and primary.fallbacks[0].has_char("厨".unicode_at(0)), "Figtree falls back to Noto Sans SC for Chinese")
-    for system_locale: String in ["zh", "zh_CN", "zh-CN", "zh-Hans-CN", "zh_TW", "ZH-hk"]:
-        _expect(L10N.locale_for_system(system_locale) == "zh-CN", "system locale %s selects Simplified Chinese" % system_locale)
-    for system_locale: String in ["en", "en_US", "fr-FR", "ja_JP", ""]:
-        _expect(L10N.locale_for_system(system_locale) == "en", "system locale '%s' selects English" % system_locale)
-    _expect(ThemeDB.fallback_font.has_char("厨".unicode_at(0)), "project-wide default font contains Chinese glyphs")
-    L10N.set_locale("en")
-    _expect(L10N.t("battle.health", {"current": 7, "maximum": 12}) == "7 / 12 HEALTH", "English dictionary placeholders render")
-    _expect(L10N.t("settings.acceleration", "2×").contains("2×"), "scalar t(key, placeholder_value) renders {value}")
-    _assert_database_keys()
-
-    L10N.set_locale("zh-CN")
-    _expect(L10N.t("title.start") == "开始游戏", "Chinese title translation loads")
-    _expect(L10N.t("battle.health", {"current": 7, "maximum": 12}) == "7 / 12 生命", "Chinese placeholders render")
+    _expect(L10N.t("title.start") == "开始对决", "Simplified Chinese title copy loads")
+    _expect(L10N.t("battle.health", {"current": 7, "maximum": 12}) == "7 / 12 生命", "Chinese dictionary placeholders render")
     _expect(L10N.t("battle.mana_pool") == "法力池", "Mana Pool heading has a Simplified Chinese translation")
+    _expect(L10N.t("settings.acceleration", "2×").contains("2×"), "scalar placeholder renders in Chinese")
     _expect(load(L10N.UI_FONT_PATH) is Font, "localized UI font chain loads")
     _assert_database_keys()
 
-    L10N.set_locale("en")
     var packed_scene := load("res://scenes/card_game.tscn") as PackedScene
     _expect(packed_scene != null, "card game scene loads")
     if packed_scene != null:
         var game := packed_scene.instantiate()
         root.add_child(game)
         await process_frame
+        _expect(game.screen_name == "title", "game opens on its Simplified Chinese title screen")
+        _expect(_find_button_with_prefix(game.screen_layer, L10N.t("title.start")) != null, "title presents the Chinese start action")
+        _expect(_find_named_button(game.screen_layer, &"LanguageToggle") == null, "single-language game does not expose a locale selector")
         _assert_tuning_keys(game)
-
 
         var card := game._card_button({"id": "coal_squire", "uid": 9001, "servings": 0}, 0, 138.0, 164.0, true) as Button
         var description := card.get_node_or_null("CardDescription") as Label
@@ -165,24 +167,12 @@ func _run() -> void:
         game._hide_card_preview()
 
         await _assert_card_descriptions_fit(game)
-
-        var toggle := _find_named_button(game, &"LanguageToggle")
-        _expect(toggle != null, "title exposes the EN/CN toggle")
-        if toggle != null:
-            var toggle_font := toggle.get_theme_font(&"font")
-            _expect(toggle_font.get_font_name().begins_with("Figtree"), "mixed-language toggle uses Figtree in English mode")
-            _expect(toggle_font.has_char("中".unicode_at(0)), "mixed-language toggle retains Chinese fallback in English mode")
-            toggle.pressed.emit()
-            await process_frame
-            _expect(L10N.current_locale() == "zh-CN", "title toggle changes the locale")
-            _expect(_has_control_text(game.screen_layer, "开始游戏"), "title rerenders with Chinese copy")
         game.queue_free()
         await create_timer(0.15).timeout
         await process_frame
 
-    L10N.set_locale("en")
     if failures.is_empty():
-        print("[LOCALIZATION_PASS] %d catalog keys validated in English and Simplified Chinese." % L10N.catalog_keys("en").size())
+        print("[LOCALIZATION_PASS] Simplified Chinese-only catalog, UI, card descriptions, tuning copy and glyph coverage validated.")
         quit(0)
     else:
         print("[LOCALIZATION_FAIL] %d checks failed." % failures.size())

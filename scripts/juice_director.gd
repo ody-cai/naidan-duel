@@ -6,7 +6,7 @@ const BrowserBgmPlayer = preload("res://scripts/manus/browser_bgm_player.gd")
 signal sfx_played(kind: String)
 
 const PROFILES := preload("res://scripts/card_battle_juice_profiles.gd")
-const BGM_STREAM := preload("res://assets/template/cardgame/music/emberpan_midnight_service.wav")
+const BGM_STREAM := preload("res://assets/template/cardgame/music/emberpan_midnight_service.ogg")
 const L10N := preload("res://scripts/localization.gd")
 const CARD_CRACK_OVERLAY := preload("res://scripts/card_crack_overlay.gd")
 const VOICEOVER_STREAMS := {
@@ -128,6 +128,7 @@ func _start_music() -> void:
     music_player = BrowserBgmPlayer.new()
     music_player.name = "EmberpanBGM"
     music_player.stream = BGM_STREAM
+    music_player.force_loop = true
     music_player.bus = "Music"
     add_child(music_player)
     if DisplayServer.get_name() != "headless" or OS.get_environment("GAME_AUDIO_TEST") == "1":

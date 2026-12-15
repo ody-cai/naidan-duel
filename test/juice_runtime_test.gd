@@ -65,13 +65,13 @@ func _run() -> void:
         return
 
     var music_player := game.juice.music_player as BrowserBgmPlayer
-    var bgm := music_player.stream as AudioStreamWAV if music_player != null else null
+    var bgm := music_player.stream as AudioStreamOggVorbis if music_player != null else null
     if music_player == null or bgm == null or not music_player.playing or music_player.bus != "Music":
         push_error("[JUICE_RUNTIME_FAIL] persistent BGM player did not start on the Music bus")
         quit(1)
         return
-    if bgm.format != AudioStreamWAV.FORMAT_16_BITS or bgm.mix_rate != 48000 or not bgm.stereo or bgm.loop_mode != AudioStreamWAV.LOOP_FORWARD or absf(bgm.get_length() - 82.5) > 0.01:
-        push_error("[JUICE_RUNTIME_FAIL] persistent BGM has unexpected format, loop mode, or duration")
+    if not music_player.force_loop or absf(bgm.get_length() - 82.5) > 0.01:
+        push_error("[JUICE_RUNTIME_FAIL] compressed persistent BGM has unexpected loop mode or duration")
         quit(1)
         return
     game.juice.set_audio_muted(true)

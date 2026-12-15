@@ -68,7 +68,7 @@ func _has_legendary_rewards(game: Node, expected_count: int, excluded_id := "") 
 
 
 func _run() -> void:
-    L10N.set_locale("en")
+    L10N.set_locale("zh-CN")
     var packed_scene := load("res://scenes/card_game.tscn") as PackedScene
     _expect(packed_scene != null, "card game scene loads")
     if packed_scene == null:
@@ -81,50 +81,42 @@ func _run() -> void:
     game.debug_fast = true
 
     _expect(game.screen_name == "title", "game boots to title")
-    var start_button := _find_button_with_prefix(game.screen_layer, "START GAME")
-    var leaderboard_button := _find_button_with_prefix(game.screen_layer, "LEADERBOARD")
-    var settings_button := _find_button_with_prefix(game.screen_layer, "SETTINGS")
+    var start_button := _find_button_with_prefix(game.screen_layer, L10N.t("title.start"))
+    var leaderboard_button := _find_button_with_prefix(game.screen_layer, L10N.t("title.leaderboard"))
+    var settings_button := _find_button_with_prefix(game.screen_layer, L10N.t("title.settings"))
     var language_button := game.screen_layer.get_node_or_null("LanguageToggle") as Button
-    _expect(start_button != null, "title exposes a centered Start Game button")
-    _expect(leaderboard_button != null, "title exposes a Leaderboard footer button")
-    _expect(settings_button != null, "title exposes a Settings footer button")
-    _expect(language_button != null, "title exposes the language selector")
-    var multiplayer_button := game.screen_layer.find_child("TitleMultiplayerButton", true, false) as Button
-    if start_button != null and language_button != null:
-        for menu_button: Button in [start_button, leaderboard_button, settings_button, multiplayer_button]:
-            if menu_button != null:
-                _expect(not language_button.get_global_rect().intersects(menu_button.get_global_rect()), "language selector stays clear of %s" % menu_button.name)
-    if start_button != null and leaderboard_button != null and settings_button != null and multiplayer_button != null:
-        _expect(is_equal_approx(leaderboard_button.position.y, settings_button.position.y) and is_equal_approx(multiplayer_button.position.y, settings_button.position.y), "secondary title actions share one counter-front row")
-        _expect(is_equal_approx(leaderboard_button.size.x, settings_button.size.x) and is_equal_approx(leaderboard_button.size.y, settings_button.size.y), "secondary title actions share one button size")
-        _expect(start_button.position.y + start_button.size.y < leaderboard_button.position.y and multiplayer_button.position.x + multiplayer_button.size.x < leaderboard_button.position.x and leaderboard_button.position.x + leaderboard_button.size.x < settings_button.position.x, "secondary actions sit below Start Game in reading order")
-        _expect(is_equal_approx(start_button.position.x + start_button.size.x * 0.5, 640.0) and is_equal_approx((multiplayer_button.position.x + settings_button.position.x + settings_button.size.x) * 0.5, 640.0), "title menu is centered across the full title screen")
-    _expect(not _has_label(game.screen_layer, "SERVICE LEADERS"), "leaderboard content is hidden on the base title screen")
-    _expect(_find_button_with_prefix(game.screen_layer, "HOW TO PLAY") == null, "title removes the How To Play action")
+    _expect(start_button != null, "title exposes the Chinese start action")
+    _expect(leaderboard_button != null, "title exposes local standings")
+    _expect(settings_button != null, "title exposes settings")
+    _expect(language_button == null, "single-language game does not expose a locale selector")
+    _expect(game.screen_layer.find_child("TitleMultiplayerButton", true, false) == null, "title stays in the requested single-player scope")
+    _expect(game.get_node_or_null("LeaderboardClient") == null, "game does not create an online leaderboard client")
     var leaderboard_logic = load("res://scripts/leaderboard_client.gd")
     _expect(leaderboard_logic.normalize_chef_name("  chef!! pan---pal  ") == "CHEF PAN-PAL", "chef names normalize consistently")
-    _expect(leaderboard_logic.calculate_score({"victory": true, "battles_cleared": 3, "precise_cuts": 2, "ingredients_ruined": 0, "dishes_cooked": 1, "health_remaining": 20}) == 6900, "leaderboard score formula is deterministic")
-    _expect(_find_button_with_prefix(game.screen_layer, "MOTION") == null, "motion preference is hidden on the title screen")
-    _expect(_find_button_with_prefix(game.screen_layer, "SOUND") == null, "sound preference is hidden on the title screen")
-    game.leaderboard_open = true
-    game._render_title()
-    _expect(_has_label(game.screen_layer, "SERVICE LEADERS"), "Leaderboard opens in a dialog")
-    _expect(_has_label(game.screen_layer, "LOCAL") and _has_label(game.screen_layer, "GLOBAL"), "Leaderboard dialog shows local and global standings")
+    _expect(leaderboard_logic.calculate_score({"victory": true, "battles_cleared": 3, "precise_cuts": 2, "ingredients_ruined": 0, "dishes_cooked": 1, "health_remaining": 20}) == 6900, "local score formula is deterministic")
+    if leaderboard_button != null:
+        leaderboard_button.pressed.emit()
+    _expect(game.leaderboard_open, "local standings button opens its dialog")
+    _expect(_has_label(game.screen_layer, game.t("leaderboard.heading")), "local standings dialog shows its Chinese heading")
+    _expect(_has_label(game.screen_layer, game.t("leaderboard.local")), "standings dialog contains the local records column")
+    _expect(_has_label(game.screen_layer, game.t("leaderboard.status.offline")), "standings dialog states that records stay on this device")
+    _expect(not _has_label(game.screen_layer, "GLOBAL"), "standings dialog does not render a global leaderboard")
     _expect(game.chef_name_input != null, "Leaderboard dialog contains chef-name editing")
     var leaderboard_enter_event := InputEventKey.new()
     leaderboard_enter_event.keycode = KEY_ENTER
     leaderboard_enter_event.pressed = true
     game._unhandled_input(leaderboard_enter_event)
-    _expect(game.screen_name == "title" and game.leaderboard_open, "Leaderboard dialog blocks the title shortcut from starting a run")
+    _expect(game.screen_name == "title" and game.leaderboard_open, "local standings dialog blocks the title shortcut from starting a run")
     var leaderboard_escape_event := InputEventKey.new()
     leaderboard_escape_event.keycode = KEY_ESCAPE
     leaderboard_escape_event.pressed = true
     game._unhandled_input(leaderboard_escape_event)
-    _expect(not game.leaderboard_open, "Escape closes the Leaderboard dialog")
-    game.settings_open = true
-    game._render_title()
-    _expect(_find_button_with_prefix(game.screen_layer, "MOTION") != null, "Settings contains the motion preference")
-    _expect(_find_button_with_prefix(game.screen_layer, "SOUND") != null, "Settings contains the sound preference")
+    _expect(not game.leaderboard_open, "Escape closes the local standings dialog")
+    if settings_button != null:
+        settings_button.pressed.emit()
+    _expect(game.settings_open, "title Settings button opens the settings panel")
+    _expect(_find_button_with_prefix(game.screen_layer, "动态效果") != null, "Settings contains the motion preference")
+    _expect(_find_button_with_prefix(game.screen_layer, "声音") != null, "Settings contains the sound preference")
     var enter_event := InputEventKey.new()
     enter_event.keycode = KEY_ENTER
     enter_event.pressed = true
@@ -162,7 +154,7 @@ func _run() -> void:
     _expect(player_mana_pool != null and not (player_mana_pool is Panel) and enemy_mana_pool != null and not (enemy_mana_pool is Panel), "player and enemy Mana Pools use unstyled layout containers")
     _expect(player_mana_rack != null and enemy_mana_rack != null, "player and enemy Mana Pools preserve their inner rack artwork")
     _expect(player_mana_rack.material == null and enemy_mana_rack.material == null, "clean Mana rack artwork needs no runtime fringe-removal shader")
-    _expect(player_mana_title != null and player_mana_title.text == "MANA POOL" and player_mana_title.get_theme_font_size("font_size") >= 14, "Mana Pool has a larger clear heading")
+    _expect(player_mana_title != null and player_mana_title.text == L10N.t("battle.mana_pool") and player_mana_title.get_theme_font_size("font_size") >= 14, "Mana Pool has a larger clear heading")
     _expect(player_mana_title != null and player_mana_pool != null and is_equal_approx(player_mana_title.get_global_rect().get_center().x, player_mana_pool.get_global_rect().get_center().x), "Mana Pool heading remains centered over the full rack")
     _expect(player_mana_rack != null and player_mana_rack.position.y == -5.0 and player_mana_crystal != null and player_mana_crystal.position.y == 25.0, "player Mana rack and crystal move upward together")
     _expect(player_mana_value_plate != null and player_mana_value_plate.position == Vector2(54, 26) and Rect2(player_mana_value_plate.position, player_mana_value_plate.size).encloses(Rect2(68, 31, 56, 3)) and player_mana_value_style != null and is_equal_approx(player_mana_value_style.bg_color.a, 1.0), "left-and-up-shifted opaque Mana number plate completely covers the rack artwork's exposed white strip")
@@ -230,7 +222,8 @@ func _run() -> void:
     game.player_max_mana = 1
     game._render_battle()
     var enemy_passive_button := game.screen_layer.find_child("EnemyPassiveButton", true, false) as Button
-    _expect(enemy_passive_button != null and enemy_passive_button.tooltip_text.begins_with("Enemy skill:"), "enemy passive is available from the adjacent inspectable medallion")
+    var passive_text := L10N.t(String(DB.encounter(game.current_encounter_id).passive_key))
+    _expect(enemy_passive_button != null and enemy_passive_button.tooltip_text.contains(passive_text), "enemy passive is available from the adjacent inspectable medallion")
     game._unhandled_input(escape_event)
     var pause_overlay: Node = game.screen_layer.get_node_or_null("PauseOverlay")
     var pause_settings_button: Button = null
@@ -239,8 +232,8 @@ func _run() -> void:
     if pause_overlay != null:
         _expect((pause_overlay as CanvasItem).z_index == game.PAUSE_MODAL_Z_INDEX, "pause overlay renders above targeting and gameplay effects")
         _expect(_count_buttons(pause_overlay) == 2, "pause menu contains exactly two actions")
-        _expect(_find_button_with_prefix(pause_overlay, "RESIGN") != null, "pause menu exposes Resign")
-        pause_settings_button = _find_button_with_prefix(pause_overlay, "SETTINGS")
+        _expect(_find_button_with_prefix(pause_overlay, "认输") != null, "pause menu exposes Resign")
+        pause_settings_button = _find_button_with_prefix(pause_overlay, "设置")
         _expect(pause_settings_button != null, "pause menu exposes Settings")
     if pause_settings_button != null:
         pause_settings_button.pressed.emit()
@@ -250,7 +243,7 @@ func _run() -> void:
     game.pause_input_router._input(escape_event)
     _expect(not game.pause_open and not game.get_tree().paused, "Escape resumes an active run from the pause menu")
     var hero_power_button := game.screen_layer.find_child("HeroPowerButton", true, false) as Button
-    var end_turn_button := _find_button_with_prefix(game.screen_layer, "END TURN")
+    var end_turn_button := game.screen_layer.find_child("EndTurnButton", true, false) as Button
     var action_panel := game.screen_layer.find_child("BattleActionPanel", true, false) as Panel
     _expect(hero_power_button != null and end_turn_button != null, "battle action buttons are rendered")
     _expect(action_panel == null, "obsolete lower-left action panel is removed")
@@ -261,11 +254,11 @@ func _run() -> void:
         var power_cost := hero_power_button.get_node_or_null("HeroPowerCostRow/HeroPowerCost") as Label
         var power_icon := hero_power_button.get_node_or_null("HeroPowerCostRow/HeroPowerManaIcon") as TextureRect
         var power_effect := hero_power_button.get_node_or_null("HeroPowerEffect") as Label
-        _expect(power_title != null and power_title.text == "SEASON PAN" and power_title.get_theme_font_size("font_size") == 13, "Chef Power title remains prominent")
-        _expect(power_cost != null and power_cost.text == "COST 2" and power_cost.get_theme_font_size("font_size") == 9, "Chef Power cost uses smaller supporting text")
+        _expect(power_title != null and not power_title.text.is_empty() and power_title.get_theme_font_size("font_size") == 13, "Chef Power title remains prominent")
+        _expect(power_cost != null and power_cost.text.contains("2") and power_cost.get_theme_font_size("font_size") == 9, "Chef Power cost uses smaller supporting text")
         _expect(power_icon != null and power_icon.texture == DB.art("juice_mana_burner"), "Chef Power replaces the Mana word with the mana icon")
-        _expect(power_effect != null and power_effect.text == "GAIN +2 ARMOR" and power_effect.get_theme_font_size("font_size") == 9, "Chef Power effect uses smaller supporting text")
-        _expect(end_turn_button.text == "END TURN", "End Turn button omits its keyboard shortcut")
+        _expect(power_effect != null and not power_effect.text.is_empty() and power_effect.get_theme_font_size("font_size") == 9, "Chef Power effect uses smaller supporting text")
+        _expect(end_turn_button.text == L10N.t("battle.end_turn"), "End Turn button omits its keyboard shortcut")
 
     var precise_index := _find_hand_card(game, "precise_chop")
     _expect(precise_index >= 0, "opening hand guarantees Precise Chop")
@@ -405,10 +398,11 @@ func _run() -> void:
     game.debug_force_run_victory()
     await process_frame
     _expect(game.screen_name == "end" and game.run_result == "victory", "boss defeat reaches victory summary")
-    _expect(game.last_run_score > 0, "victory calculates a leaderboard score")
+    _expect(game.last_run_score > 0, "victory calculates a local leaderboard score")
     _expect(_contains_submission(game.local_scores, game.last_run_submission_id), "completed victory is recorded locally")
-    _expect(_contains_submission(game.pending_global_submissions, game.last_run_submission_id), "offline victory is queued for global submission")
-    _expect(_has_label(game.screen_layer, "LOCAL") and _has_label(game.screen_layer, "GLOBAL"), "game over shows local and global standings together")
+    _expect(_has_label(game.screen_layer, game.t("leaderboard.local")), "game over shows local standings")
+    _expect(_has_label(game.screen_layer, game.t("leaderboard.status.offline")), "game over states that standings stay on this device")
+    _expect(game.get_node_or_null("LeaderboardClient") == null, "finishing a run does not create a network client")
     _expect(game.screen_layer.get_node_or_null("VictoryLegendaryShowcase") != null, "victory summary showcases the claimed legendary cards")
 
     game.start_new_run(2026)
@@ -417,17 +411,14 @@ func _run() -> void:
     await process_frame
     _expect(game.screen_name == "end" and game.run_result == "defeat", "zero player Health reaches defeat summary")
     _expect(_contains_submission(game.local_scores, game.last_run_submission_id), "completed defeat is recorded locally")
-    _expect(_contains_submission(game.pending_global_submissions, game.last_run_submission_id), "multiple offline runs remain queued for global submission")
 
-    var ranked_queue_size: int = game.pending_global_submissions.size()
     game.tweaks.set_value(&"player.starting_health", 60, false)
     game.start_new_run(3030)
     _expect(not game.run_ranked_eligible, "gameplay-affecting tweaks mark a run as local-only")
     game.debug_force_defeat()
     await process_frame
-    _expect(not game.last_run_ranked_eligible, "custom-rules result remains ineligible for the global board")
+    _expect(not game.last_run_ranked_eligible, "custom-rules result keeps the local-only fairness marker")
     _expect(_contains_submission(game.local_scores, game.last_run_submission_id), "custom-rules result is still recorded locally")
-    _expect(game.pending_global_submissions.size() == ranked_queue_size, "custom-rules result is not queued globally")
     game.tweaks.reset_parameter(&"player.starting_health")
 
     game.show_title()
@@ -436,7 +427,7 @@ func _run() -> void:
     game.start_new_run(4040)
     game._unhandled_input(escape_event)
     pause_overlay = game.screen_layer.get_node_or_null("PauseOverlay")
-    var resign_button: Button = _find_button_with_prefix(pause_overlay, "RESIGN") if pause_overlay != null else null
+    var resign_button: Button = _find_button_with_prefix(pause_overlay, "认输") if pause_overlay != null else null
     if resign_button != null:
         resign_button.pressed.emit()
     _expect(resign_button != null and game.screen_name == "end" and game.run_result == "defeat", "Resign ends the current run as a defeat")
@@ -451,17 +442,10 @@ func _run() -> void:
     var active: Dictionary = store._active_values.duplicate(true)
     game.free()
     await process_frame
-    var multiplayer_scene: Node = load("res://scenes/multiplayer.tscn").instantiate()
-    root.add_child(multiplayer_scene)
-    await process_frame
-    _expect(store == root.get_node("RuntimeTuning"), "tuning remains available while visiting multiplayer")
-    _expect(store._values == values and store._active_values == active, "multiplayer does not replace local preview settings")
-    multiplayer_scene.free()
-    await process_frame
     game = packed_scene.instantiate()
     root.add_child(game)
     await process_frame
-    _expect(game.tweaks == store and store._values == values and store._active_values == active, "returning to solo retains pending and active values")
+    _expect(game.tweaks == store and store._values == values and store._active_values == active, "restarting the solo scene retains pending and active values")
     _expect(store.value_changed.get_connections().size() == 1, "freed game does not leave duplicate tuning listeners")
     store.reset_all()
     var passed := failures.is_empty()

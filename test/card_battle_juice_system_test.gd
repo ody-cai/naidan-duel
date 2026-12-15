@@ -2,6 +2,7 @@ extends SceneTree
 
 const PROFILES := preload("res://scripts/card_battle_juice_profiles.gd")
 const CARD_CRACK_OVERLAY := preload("res://scripts/card_crack_overlay.gd")
+const L10N := preload("res://scripts/localization.gd")
 
 var failures: Array[String] = []
 
@@ -155,9 +156,9 @@ func _run() -> void:
 
     game.player_mana = 0
     var card_uid := int(game.player_hand[0].uid)
-    _expect(game._card_playability_reason(card_uid) != "RELEASE TO SERVE", "unaffordable cards remain inspectable with a reason")
+    _expect(game._card_playability_reason(card_uid) != L10N.t("battle.release_to_serve"), "unaffordable cards remain inspectable with a reason")
     game.player_mana = 8
-    _expect(game._card_playability_reason(card_uid) == "RELEASE TO SERVE", "valid drag and click paths share playability rules")
+    _expect(game._card_playability_reason(card_uid) == L10N.t("battle.release_to_serve"), "valid drag and click paths share playability rules")
     game.hero_power_used = true
     _expect(game._has_remaining_player_action(), "a playable card keeps End Turn from being recommended")
 
@@ -176,7 +177,7 @@ func _run() -> void:
     game.tutorial_active = false
     game.motion_mode = PROFILES.MOTION_FULL
     game._render_battle()
-    var end_turn_button := _find_button_with_prefix(game.screen_layer, "END TURN")
+    var end_turn_button := game.screen_layer.find_child("EndTurnButton", true, false) as Button
     var end_turn_style := end_turn_button.get_theme_stylebox("normal") as StyleBoxFlat if end_turn_button != null else null
     _expect(end_turn_button != null and bool(end_turn_button.get_meta("end_turn_recommended", false)), "End Turn becomes recommended when no player action remains")
     _expect(end_turn_style != null and end_turn_style.shadow_size > 0 and end_turn_style.border_color == game.GOLD, "recommended End Turn has a golden glow")
@@ -188,7 +189,7 @@ func _run() -> void:
     game.hero_power_used = false
     game.player_mana = game._tweak_int(&"player.hero_power_cost", 2)
     game._render_battle()
-    end_turn_button = _find_button_with_prefix(game.screen_layer, "END TURN")
+    end_turn_button = game.screen_layer.find_child("EndTurnButton", true, false) as Button
     _expect(end_turn_button != null and not bool(end_turn_button.get_meta("end_turn_recommended", false)), "End Turn stops glowing when the Chef Power is available")
     _expect(game.screen_layer.get_node_or_null("CenterEndTurnButton") == null, "board End Turn disappears when a player action becomes available")
 
