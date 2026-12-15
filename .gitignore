@@ -127,3 +127,4 @@ node_modules/
 
 # WorkBuddy local working directory
 .workbuddy/
+*.miora
