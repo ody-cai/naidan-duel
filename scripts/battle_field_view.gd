@@ -1,5 +1,5 @@
 class_name NaidanBattleFieldView
-extends RefCounted
+extends Node
 
 ## Battle field components: the player's hand, both board rows and the player
 ## deck pile. Nodes are added straight onto the host's `screen_layer` (names,

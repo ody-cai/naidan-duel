@@ -53,7 +53,8 @@
 - 增量更新（2026-12-16 续）：`battle_hud.render_top_status`/`render_controls`、`battle_field_view.render_hand`/`render_board_row`/`render_player_deck` 均按状态签名复用节点（签名不变就跳过重建并恢复宿主引用，签名变化才释放重建；`_tag_persistent_since` / `_free_persistent_group` / `_reorder_persistent_group` 保证绘制顺序）。`test/screen_reuse_test.gd` 38 项断言。
 - 组件现状：`battle_hud.gd`（HUD 顶部 + 控制栏 + 法力池/能量点）、`battle_field_view.gd`（手牌/场面/牌库）、`kitchen_view.gd`、`screens_view.gd`（路线/结算/路线卡/结算表/传说展示）、`overlay_view.gd`（服务记录/暂停/牌库/设置/规则/本地战绩）、`title_view.gd`。
 - 卡牌悬停预览（`show_card_preview`/`hide_card_preview`）与教程 callout（`render_tutorial`）已并入 `overlay_view.gd`，`card_game.gd` 同名函数为一行委托。
-- 现状：`card_game.gd` 约 4820 行，保留各界面编排（`_render_battle/_render_kitchen/_render_route/_render_end/_render_current_screen` 等）与通用 UI 构建工具函数（`_button`/`_place`/`_label`/`_style` 等）。组件通过 `host` 回调宿主，不是独立 `.tscn` 场景——这是剩余项。
+- 现状：`card_game.gd` 约 4830 行，保留各界面编排（`_render_battle/_render_kitchen/_render_route/_render_end/_render_current_screen` 等）与通用 UI 构建工具函数（`_button`/`_place`/`_label`/`_style` 等）。
+- 组件场景化：六个视图组件均已是 `.tscn` 场景（`scenes/views/*.tscn`，根节点 Node 挂对应脚本），`card_game.gd` 用 `preload("…tscn").instantiate()` 并在 `_ready()` 里 `_install_views()` 作为子节点安装（节点名 KitchenView/BattleHud/BattleFieldView/OverlayView/ScreensView/TitleView）。**组件仍由 `render(host)` 接收宿主**：宿主提供状态、动作回调与通用 UI 工具函数（`_tweak_*`、`_on_juice_hover` 等仍与 card_game 状态深度耦合，彻底去掉 host 依赖需要单独重构为带属性绑定的控件层，尚未做）。
 
 ## 背景资料
 

@@ -1,5 +1,5 @@
 class_name NaidanKitchenView
-extends RefCounted
+extends Node
 
 ## Kitchen (between-battle) screen component: rewards, recipes and the chef
 ## panel. It builds the screen on the host's `screen_layer` and writes the

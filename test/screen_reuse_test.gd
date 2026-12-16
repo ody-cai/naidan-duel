@@ -53,6 +53,15 @@ func _run() -> void:
 	await process_frame
 	game.debug_fast = true
 	game.sound_muted = true
+	# Screen components are scene-instanced child nodes of the game.
+	var view_names := ["KitchenView", "BattleHud", "BattleFieldView", "OverlayView", "ScreensView", "TitleView"]
+	var mounted := 0
+	for view_name: String in view_names:
+		var view_node: Node = game.get_node_or_null(view_name)
+		if view_node != null and view_node is Node and view_node.get_parent() == game:
+			mounted += 1
+	_expect(mounted == view_names.size(), "all six screen components are mounted as scene child nodes of the game")
+	_expect(game.get_node_or_null("BattleHud") == game._battle_hud, "the battle HUD comes from its .tscn scene instance")
 
 	# --- title screen: repeated renders reuse the backdrop and its lights ---
 	var title_background: Node = _by_persist_name(game, "background")

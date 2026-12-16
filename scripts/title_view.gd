@@ -1,5 +1,5 @@
 class_name NaidanTitleView
-extends RefCounted
+extends Node
 
 ## Title screen: logo lockup, hanging start sign, secondary plates (local
 ## scores / settings / continue), quiet footer and the entrance choreography

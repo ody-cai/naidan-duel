@@ -1,5 +1,5 @@
 class_name NaidanScreensView
-extends RefCounted
+extends Node
 
 ## Route selection and run summary (end) screens. Built on the host's
 ## `screen_layer`; layout helpers, state and callbacks stay on the host.

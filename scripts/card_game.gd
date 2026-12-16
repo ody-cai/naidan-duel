@@ -201,18 +201,20 @@ const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
 var _resolver_instance
 const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
-const KITCHEN_VIEW := preload("res://scripts/kitchen_view.gd")
-var _kitchen_view := KITCHEN_VIEW.new()
-const BATTLE_HUD := preload("res://scripts/battle_hud.gd")
-var _battle_hud := BATTLE_HUD.new()
-const FIELD_VIEW := preload("res://scripts/battle_field_view.gd")
-var _field_view := FIELD_VIEW.new()
-const OVERLAY_VIEW := preload("res://scripts/overlay_view.gd")
-var _overlay_view := OVERLAY_VIEW.new()
-const SCREENS_VIEW := preload("res://scripts/screens_view.gd")
-var _screens_view := SCREENS_VIEW.new()
-const TITLE_VIEW := preload("res://scripts/title_view.gd")
-var _title_view := TITLE_VIEW.new()
+## Screen components are instanced from their own scenes (scenes/views/*.tscn)
+## and installed as child nodes of the game.
+const KITCHEN_VIEW := preload("res://scenes/views/kitchen_view.tscn")
+var _kitchen_view: Node = KITCHEN_VIEW.instantiate()
+const BATTLE_HUD := preload("res://scenes/views/battle_hud.tscn")
+var _battle_hud: Node = BATTLE_HUD.instantiate()
+const FIELD_VIEW := preload("res://scenes/views/battle_field_view.tscn")
+var _field_view: Node = FIELD_VIEW.instantiate()
+const OVERLAY_VIEW := preload("res://scenes/views/overlay_view.tscn")
+var _overlay_view: Node = OVERLAY_VIEW.instantiate()
+const SCREENS_VIEW := preload("res://scenes/views/screens_view.tscn")
+var _screens_view: Node = SCREENS_VIEW.instantiate()
+const TITLE_VIEW := preload("res://scenes/views/title_view.tscn")
+var _title_view: Node = TITLE_VIEW.instantiate()
 
 
 ## Battle resolution (effects, combat, harvest, draw) lives in
@@ -381,6 +383,7 @@ func t(key: String, placeholder_value: Variant = {}) -> String:
 
 
 func _ready() -> void:
+	_install_views()
 	set_process_unhandled_input(true)
 	_configure_battle_layout()
 	web_safe_area.changed.connect(_refresh_battle_layout.call_deferred)
@@ -395,6 +398,13 @@ func _ready() -> void:
 	_apply_tweak_live_state()
 	show_title()
 	suppress_juice = false
+
+
+func _install_views() -> void:
+	var views: Array[Node] = [_kitchen_view, _battle_hud, _field_view, _overlay_view, _screens_view, _title_view]
+	for view: Node in views:
+		if view.get_parent() == null:
+			add_child(view)
 
 
 func _setup_presentation_layers() -> void:

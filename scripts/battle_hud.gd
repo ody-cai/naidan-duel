@@ -1,5 +1,5 @@
 class_name NaidanBattleHud
-extends RefCounted
+extends Node
 
 ## Battle top HUD component: opponent hand/deck, both hero stations, the turn
 ## banner, the mana racks and the passive medallion. Builds nodes directly on

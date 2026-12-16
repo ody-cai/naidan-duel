@@ -1,5 +1,5 @@
 class_name NaidanOverlayView
-extends RefCounted
+extends Node
 
 ## Battle-side modal overlays: the service history dialog and the pause menu.
 ## Nodes are added to the host's `screen_layer` exactly as before; state and
