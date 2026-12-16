@@ -6,6 +6,7 @@ signal screen_changed(screen_name: String)
 signal battle_finished(victory: bool)
 
 const DB := preload("res://scripts/card_database.gd")
+const RULES := preload("res://scripts/battle_rules.gd")
 const JUICE_DIRECTOR := preload("res://scripts/juice_director.gd")
 const TARGET_LINE := preload("res://scripts/juice_target_line.gd")
 const JUICE_PROFILES := preload("res://scripts/card_battle_juice_profiles.gd")
@@ -1274,28 +1275,14 @@ func _run_enemy_turn(turn_generation: int) -> void:
 
 
 func _enemy_best_affordable_card() -> int:
-	var best_index := -1
-	var best_cost := -1
+	var costs: Array = []
 	for index in range(enemy_hand.size()):
-		var definition := DB.card(enemy_hand[index].id)
-		if definition.cost <= enemy_mana and definition.cost > best_cost:
-			best_cost = definition.cost
-			best_index = index
-	return best_index
+		costs.append(int(DB.card(enemy_hand[index].id).cost))
+	return RULES.best_affordable_card(costs, enemy_mana)
 
 
 func _choose_enemy_attack_target(attacker: Dictionary) -> int:
-	var guard_index := _first_guard_index(player_board)
-	if guard_index >= 0:
-		return guard_index
-	var best_index := -1
-	var best_health := 999
-	for index in range(player_board.size()):
-		var target := player_board[index]
-		if target.health <= attacker.attack and target.health < best_health:
-			best_health = target.health
-			best_index = index
-	return best_index
+	return RULES.choose_enemy_attack_target(int(attacker.attack), player_board, _tweak_bool(&"gameplay.guard_enabled", true))
 
 
 func _on_hand_card_pressed(hand_index: int) -> void:
@@ -1334,7 +1321,7 @@ func _on_hand_card_pressed(hand_index: int) -> void:
 		_render_battle()
 		_check_end_state()
 		return
-	if definition.effect in ["target_enemy_damage", "target_friend_buff"]:
+	if RULES.effect_needs_target(definition):
 		pending_action = {
 			"kind": "spell",
 			"hand_index": hand_index,
@@ -1415,7 +1402,8 @@ func _resolve_nontarget_card(hand_index: int) -> void:
 
 func _finish_played_card(runtime_card: Dictionary, definition: Dictionary) -> void:
 	if definition.type == "dish":
-		var remaining := int(runtime_card.get("servings", definition.get("servings", 1))) - 1
+		var servings := RULES.dish_servings_after_play(runtime_card, definition)
+		var remaining := int(servings.remaining)
 		_queue_juice_event({"kind": "serving_spent", "position": Vector2(640, 520), "remaining": remaining, "card_id": String(runtime_card.id)})
 		_update_run_dish_servings(runtime_card.uid, remaining)
 		if remaining > 0:
@@ -1618,37 +1606,31 @@ func _pay_and_remove_hand_card(hand_index: int) -> bool:
 
 func _summon_unit(card_id: String, friendly: bool, trigger_on_play: bool) -> Dictionary:
 	var definition := DB.card(card_id)
-	var unit := {
-		"id": card_id,
-		"name_key": definition.name_key,
-		"attack": definition.attack,
-		"health": definition.health,
-		"max_health": definition.health,
-		"guard": definition.get("guard", false),
-		"ready": false,
-		"art": definition.art,
-		"ingredient": definition.get("ingredient", ""),
-		"uid": next_unit_uid,
-	}
-	next_unit_uid += 1
+	var attack_multiplier: float
+	var health_multiplier: float
 	if friendly:
-		unit.attack = maxi(0, roundi(float(unit.attack) * _consume_tweak_float(&"player.unit_attack_multiplier", 1.0)))
-		unit.health = maxi(1, roundi(float(unit.health) * _consume_tweak_float(&"player.unit_health_multiplier", 1.0)))
-		unit.max_health = unit.health
+		attack_multiplier = _consume_tweak_float(&"player.unit_attack_multiplier", 1.0)
+		health_multiplier = _consume_tweak_float(&"player.unit_health_multiplier", 1.0)
 	else:
-		unit.attack = maxi(0, roundi(float(unit.attack) * _consume_tweak_float(&"enemy.unit_attack_multiplier", 1.0)))
-		unit.health = maxi(1, roundi(float(unit.health) * _consume_tweak_float(&"enemy.unit_health_multiplier", 1.0)))
-		unit.max_health = unit.health
-	if friendly and next_summon_attack_bonus > 0:
-		unit.attack += next_summon_attack_bonus
+		attack_multiplier = _consume_tweak_float(&"enemy.unit_attack_multiplier", 1.0)
+		health_multiplier = _consume_tweak_float(&"enemy.unit_health_multiplier", 1.0)
+	var built := RULES.build_unit(
+		card_id,
+		definition,
+		friendly,
+		next_unit_uid,
+		attack_multiplier,
+		health_multiplier,
+		next_summon_attack_bonus,
+		current_encounter_id,
+		enemy_first_summon,
+		roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0)) if not friendly else 0
+	)
+	var unit: Dictionary = built.unit
+	next_unit_uid += 1
+	if built.bonus_consumed:
 		next_summon_attack_bonus = 0
 	if not friendly:
-		var passive_strength := roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0))
-		if current_encounter_id == "picklemancer" and enemy_first_summon:
-			unit.health += passive_strength
-			unit.max_health += passive_strength
-		elif current_encounter_id == "ember_butcher" and enemy_first_summon:
-			unit.attack += passive_strength
 		enemy_first_summon = false
 	if friendly:
 		player_board.append(unit)
@@ -1690,8 +1672,7 @@ func _resolve_on_play(definition: Dictionary, friendly: bool, source_unit: Dicti
 
 
 func _resolve_unit_combat(attacker: Dictionary, defender: Dictionary, player_attacks: bool) -> void:
-	var attacker_damage := int(attacker.attack)
-	var defender_damage := int(defender.attack)
+	var damage := RULES.combat_damage(attacker, defender)
 	var attacker_rect := _unit_visual_rect(attacker)
 	var defender_rect := _unit_visual_rect(defender)
 	_queue_juice_event({
@@ -1702,24 +1683,25 @@ func _resolve_unit_combat(attacker: Dictionary, defender: Dictionary, player_att
 		"art": String(attacker.art),
 		"enemy": not player_attacks,
 	})
-	_damage_unit(defender, attacker_damage, player_attacks)
-	_damage_unit(attacker, defender_damage, false)
+	_damage_unit(defender, damage.to_defender, player_attacks)
+	_damage_unit(attacker, damage.to_attacker, false)
 
 
 func _damage_unit(unit: Dictionary, amount: int, enemy_target: bool, force_precise_harvest := false) -> void:
 	amount = _consume_player_damage_amount(amount) if enemy_target else _enemy_damage_amount(amount)
-	var before := int(unit.health)
+	var result := RULES.unit_damage(unit, amount)
+	var before: int = int(result.health_before)
 	var rect := _unit_visual_rect(unit)
 	var friendly := player_board.has(unit)
-	unit.health -= amount
-	var dead: bool = unit.health <= 0
+	unit.health = result.health_after
+	var dead: bool = result.dead
 	_queue_juice_event({
 		"kind": "unit_damage",
 		"uid": int(unit.get("uid", -1)),
 		"position": rect.position + rect.size * 0.5,
 		"rect": rect,
 		"amount": amount,
-		"excess_damage": maxi(0, amount - before),
+		"excess_damage": result.excess,
 		"health_before": before,
 		"max_health": int(unit.get("max_health", before)),
 		"art": String(unit.get("art", "")),
@@ -1743,7 +1725,8 @@ func _record_harvest(unit: Dictionary, amount: int, health_before: int, force_pr
 	if ingredient.is_empty():
 		return
 	var tolerance := _consume_tweak_int(&"gameplay.precise_cut_tolerance", 0)
-	if force_precise or (amount >= health_before and amount <= health_before + tolerance):
+	var kind := RULES.harvest_kind(amount, health_before, tolerance, force_precise)
+	if kind == "precise":
 		pantry[ingredient] = int(pantry.get(ingredient, 0)) + 1
 		precise_kills += 1
 		banner_text = t("battle.precise_harvest", {"ingredient": _ingredient_name(ingredient).to_upper()})
@@ -1751,7 +1734,7 @@ func _record_harvest(unit: Dictionary, amount: int, health_before: int, force_pr
 		var precise_rect := _unit_visual_rect(unit)
 		_queue_juice_event({"kind": "precise_cut", "position": precise_rect.position + precise_rect.size * 0.5, "ingredient": ingredient})
 		_log(t("log.precise_harvest", {"ingredient": _ingredient_name(ingredient)}))
-	elif amount > health_before:
+	elif kind == "overkill":
 		overkills += 1
 		banner_text = t("battle.overkill_ruined")
 		banner_color = CRIMSON
@@ -1761,24 +1744,20 @@ func _record_harvest(unit: Dictionary, amount: int, health_before: int, force_pr
 
 
 func _trigger_mise_engine(played_definition: Dictionary) -> void:
-	if int(played_definition.get("cost", MAX_MANA + 1)) > 2:
-		return
-	var mise_unit: Dictionary = {}
-	for unit in player_board:
-		if String(unit.get("id", "")) == "mise_the_thousand_handed" and int(unit.get("health", 0)) > 0:
-			mise_unit = unit
-			break
-	if mise_unit.is_empty():
+	if not RULES.mise_engine_triggers(int(played_definition.get("cost", MAX_MANA + 1)), player_board):
 		return
 	var mana_before := player_mana
 	player_mana = mini(player_max_mana, player_mana + 1)
 	var mana_restored := player_mana - mana_before
-	_queue_juice_event({
-		"kind": "legendary_engine",
-		"uid": int(mise_unit.uid),
-		"position": _unit_visual_rect(mise_unit).get_center(),
-		"amount": mana_restored,
-	})
+	for unit in player_board:
+		if String(unit.get("id", "")) == "mise_the_thousand_handed" and int(unit.get("health", 0)) > 0:
+			_queue_juice_event({
+				"kind": "legendary_engine",
+				"uid": int(unit.uid),
+				"position": _unit_visual_rect(unit).get_center(),
+				"amount": mana_restored,
+			})
+			break
 	_draw_player_card()
 	_log(t("log.legendary_engine"))
 
@@ -1799,33 +1778,25 @@ func _remove_dead_units() -> void:
 func _damage_player(amount: int, enemy_source := false) -> void:
 	if enemy_source:
 		amount = _enemy_damage_amount(amount)
-	var remaining := amount
-	if player_armor > 0:
-		var armor_before := player_armor
-		var absorbed: int = mini(player_armor, remaining)
-		player_armor -= absorbed
-		remaining -= absorbed
-		if absorbed > 0:
-			_queue_juice_event({"kind": "armor_absorb", "side": "player", "amount": absorbed})
-		if armor_before > 0 and player_armor == 0:
-			_queue_juice_event({"kind": "armor_break", "side": "player", "amount": armor_before})
-	var before := player_health
-	player_health = maxi(0, player_health - remaining)
-	if player_health < before:
-		_queue_juice_event({"kind": "hero_damage", "side": "player", "amount": before - player_health})
+	var result := RULES.hero_damage(player_health, player_armor, amount)
+	if result.absorbed > 0:
+		_queue_juice_event({"kind": "armor_absorb", "side": "player", "amount": result.absorbed})
+	if player_armor > 0 and result.armor == 0:
+		_queue_juice_event({"kind": "armor_break", "side": "player", "amount": player_armor})
+	player_armor = result.armor
+	player_health = result.health
+	if result.dealt > 0:
+		_queue_juice_event({"kind": "hero_damage", "side": "player", "amount": result.dealt})
 
 
 func _damage_enemy_hero(amount: int) -> void:
 	amount = _consume_player_damage_amount(amount)
-	var remaining := amount
-	if enemy_armor > 0:
-		var absorbed: int = mini(enemy_armor, remaining)
-		enemy_armor -= absorbed
-		remaining -= absorbed
-		if absorbed > 0:
-			_queue_juice_event({"kind": "armor_absorb", "side": "enemy", "amount": absorbed})
+	var result := RULES.hero_damage(enemy_health, enemy_armor, amount)
+	if result.absorbed > 0:
+		_queue_juice_event({"kind": "armor_absorb", "side": "enemy", "amount": result.absorbed})
+	enemy_armor = result.armor
 	var before := enemy_health
-	enemy_health = maxi(0, enemy_health - remaining)
+	enemy_health = result.health
 	if enemy_health < before:
 		_queue_juice_event({"kind": "hero_damage", "side": "enemy", "amount": before - enemy_health})
 	var enrage_threshold := _consume_tweak_float(&"enemy.enrage_threshold", 0.5)
@@ -1848,30 +1819,28 @@ func _consume_player_damage_amount(amount: int) -> int:
 
 func _player_damage_amount(amount: int) -> int:
 	var multiplier := _tweak_float(&"player.outgoing_damage_multiplier", 1.0) * _tweak_float(&"enemy.incoming_damage_multiplier", 1.0)
-	return 0 if amount <= 0 or multiplier <= 0.0 else maxi(1, roundi(float(amount) * multiplier))
+	return RULES.scaled_damage(amount, multiplier)
 
 
 func _enemy_damage_amount(amount: int) -> int:
-	var multiplier := _consume_tweak_float(&"enemy.outgoing_damage_multiplier", 1.0)
-	return 0 if amount <= 0 or multiplier <= 0.0 else maxi(1, roundi(float(amount) * multiplier))
+	return RULES.scaled_damage(amount, _consume_tweak_float(&"enemy.outgoing_damage_multiplier", 1.0))
 
 
 func _gain_player_armor(base_amount: int) -> int:
-	var gained := maxi(0, roundi(float(base_amount) * _consume_tweak_float(&"player.armor_gain_multiplier", 1.0)))
-	player_armor += gained
-	if gained > 0:
-		_queue_juice_event({"kind": "armor", "side": "player", "amount": gained})
-	return gained
+	var result := RULES.gain_armor(player_armor, base_amount, _consume_tweak_float(&"player.armor_gain_multiplier", 1.0))
+	player_armor = result.armor
+	if result.gained > 0:
+		_queue_juice_event({"kind": "armor", "side": "player", "amount": result.gained})
+	return result.gained
 
 
 func _heal_player(base_amount: int) -> int:
 	var requested := maxi(0, roundi(float(base_amount) * _consume_tweak_float(&"player.healing_multiplier", 1.0)))
-	var before := player_health
-	player_health = mini(player_max_health, player_health + requested)
-	var healed := player_health - before
-	if healed > 0:
-		_queue_juice_event({"kind": "heal", "side": "player", "amount": healed})
-	return healed
+	var result := RULES.heal(player_health, player_max_health, requested)
+	player_health = result.health
+	if result.healed > 0:
+		_queue_juice_event({"kind": "heal", "side": "player", "amount": result.healed})
+	return result.healed
 
 
 func _draw_specific(card_id: String) -> bool:
@@ -1883,28 +1852,34 @@ func _draw_specific(card_id: String) -> bool:
 
 
 func _draw_player_card() -> bool:
-	if player_hand.size() >= _consume_tweak_int(&"gameplay.max_hand_size", MAX_HAND):
-		if not player_deck.is_empty():
-			var burned: Dictionary = player_deck.pop_back()
+	var step := RULES.draw_step(
+		player_deck,
+		player_hand,
+		player_discard,
+		_consume_tweak_int(&"gameplay.max_hand_size", MAX_HAND),
+		fatigue,
+		_consume_tweak_int(&"gameplay.fatigue_base_damage", 1),
+		player_health,
+		_shuffle_gameplay
+	)
+	fatigue = int(step.fatigue)
+	match String(step.outcome):
+		"burned":
+			var burned: Dictionary = step.card
 			_log(t("log.card_burned", {"card": t(DB.card(burned.id).name_key)}))
 			_queue_juice_event({"kind": "burn", "card_id": String(burned.id), "position": _target_battle_zone(&"player_deck").get_center()})
-		return true
-	if player_deck.is_empty():
-		if not player_discard.is_empty():
-			player_deck = player_discard.duplicate(true)
-			player_discard.clear()
-			_shuffle_gameplay(player_deck)
-			_log(t("log.reshuffle"))
-			_queue_juice_event({"kind": "shuffle", "position": _target_battle_zone(&"player_deck").get_center()})
-		else:
-			fatigue += 1
-			var fatigue_damage := _consume_tweak_int(&"gameplay.fatigue_base_damage", 1) + fatigue - 1
-			_damage_player(fatigue_damage)
-			_log(t("log.fatigue", {"damage": fatigue_damage}))
-			_queue_juice_event({"kind": "fatigue", "side": "player", "amount": fatigue_damage})
+			return true
+		"fatigue":
+			_damage_player(int(step.damage))
+			_log(t("log.fatigue", {"damage": int(step.damage)}))
+			_queue_juice_event({"kind": "fatigue", "side": "player", "amount": int(step.damage)})
 			return player_health > 0
-	var drawn: Dictionary = player_deck.pop_back()
-	player_hand.append(drawn)
+		"none":
+			return true
+	if bool(step.get("reshuffled", false)):
+		_log(t("log.reshuffle"))
+		_queue_juice_event({"kind": "shuffle", "position": _target_battle_zone(&"player_deck").get_center()})
+	var drawn: Dictionary = step.card
 	var uid := int(drawn.get("uid", -1))
 	if uid >= 0 and screen_name == "battle" and not debug_fast and not suppress_juice and juice != null:
 		pending_draw_reveals[uid] = true
@@ -2023,20 +1998,7 @@ func _cook_recipe(recipe_id: String) -> void:
 		_render_kitchen()
 		return
 	var recipe: Dictionary = DB.RECIPES[recipe_id]
-	var spent_ingredients: Array[String] = []
-	if recipe.has("cost"):
-		for ingredient in recipe.cost:
-			var ingredient_cost := _scaled_recipe_cost(int(recipe.cost[ingredient]))
-			pantry[ingredient] -= ingredient_cost
-			for count_index in range(ingredient_cost):
-				spent_ingredients.append(String(ingredient))
-	else:
-		var remaining := _scaled_recipe_cost(int(recipe.cost_any))
-		for ingredient in ["fungus", "herb", "meat", "ember"]:
-			while remaining > 0 and pantry[ingredient] > 0:
-				pantry[ingredient] -= 1
-				remaining -= 1
-				spent_ingredients.append(String(ingredient))
+	var spent_ingredients := RULES.recipe_spend(pantry, recipe, _consume_tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
 	_add_card_to_run(recipe.card)
 	dishes_cooked += 1
 	banner_text = t("kitchen.cooked", {"dish": t(recipe.name_key).to_upper()})
@@ -2046,20 +2008,11 @@ func _cook_recipe(recipe_id: String) -> void:
 
 
 func _can_cook(recipe_id: String) -> bool:
-	var recipe: Dictionary = DB.RECIPES[recipe_id]
-	if recipe.has("cost"):
-		for ingredient in recipe.cost:
-			if pantry.get(ingredient, 0) < _scaled_recipe_cost(int(recipe.cost[ingredient])):
-				return false
-		return true
-	var total := 0
-	for value in pantry.values():
-		total += int(value)
-	return total >= _scaled_recipe_cost(int(recipe.cost_any))
+	return RULES.can_cook(pantry, DB.RECIPES[recipe_id], _tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
 
 
 func _scaled_recipe_cost(base_cost: int) -> int:
-	return maxi(1, ceili(float(base_cost) * _tweak_float(&"gameplay.recipe_cost_multiplier", 1.0)))
+	return RULES.scaled_recipe_cost(base_cost, _tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
 
 
 func _continue_from_kitchen() -> void:
@@ -2218,19 +2171,11 @@ func _has_remaining_player_action() -> bool:
 
 
 func _enemy_has_ingredient(ingredient: String) -> bool:
-	for unit in enemy_board:
-		if unit.get("ingredient", "") == ingredient:
-			return true
-	return false
+	return RULES.enemy_has_ingredient(enemy_board, ingredient)
 
 
 func _first_guard_index(board: Array[Dictionary]) -> int:
-	if not _tweak_bool(&"gameplay.guard_enabled", true):
-		return -1
-	for index in range(board.size()):
-		if board[index].get("guard", false):
-			return index
-	return -1
+	return RULES.first_guard_index(board, _tweak_bool(&"gameplay.guard_enabled", true))
 
 
 func _ingredient_label(ingredient: String) -> String:
