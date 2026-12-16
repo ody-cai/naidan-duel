@@ -17,31 +17,31 @@ const TEAL := Color("#55C6A9")
 const COPPER := Color("#C36D32")
 const INK := Color("#100A18")
 
-var host: Object
+var binding: Object
 var kit: Object
 
 
 func render(host_object: Object) -> void:
-	host = host_object
-	host._clear_ui()
-	var background: Control = host._add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
-	var entering: bool = host.last_rendered_screen != "title"
-	if entering and host._motion_full():
-		host._title_entrance_msec = -1
+	binding = host_object
+	binding.clear_ui()
+	var background: Control = binding.add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
+	var entering: bool = binding.last_rendered_screen != "title"
+	if entering and binding.motion_full():
+		binding.title_entrance_msec = -1
 	# Re-renders during the entrance (e.g. a leaderboard sync) continue the choreography instead of skipping it.
-	var animate: bool = host._motion_full() and (host._title_entrance_msec == -1 or Time.get_ticks_msec() - host._title_entrance_msec < 1500)
+	var animate: bool = binding.motion_full() and (binding.title_entrance_msec == -1 or Time.get_ticks_msec() - binding.title_entrance_msec < 1500)
 	# The background node is reused across title re-renders (e.g. opening the
 	# settings overlay), so the breathing push-in is started only once.
-	if host._motion_full() and background != null and not background.has_meta("drift_started"):
+	if binding.motion_full() and background != null and not background.has_meta("drift_started"):
 		background.pivot_offset = BATTLE_LAYOUT.DESIGN_SIZE * 0.5
 		var drift := background.create_tween().set_loops()
 		drift.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		drift.tween_property(background, "scale", Vector2(1.035, 1.035), 9.0)
 		drift.tween_property(background, "scale", Vector2.ONE, 9.0)
 		background.set_meta("drift_started", true)
-	host._ensure_shade(Color("#85100A18"))
+	binding.ensure_shade(Color("#85100A18"))
 	# Candle and hearth light pools painted back over the shade.
-	if host._persistent_node("lights") == null:
+	if binding.persistent_node("lights") == null:
 		for light: Array in [
 			[Rect2(470, 60, 310, 190), Color("#FFB45A"), 0.34],
 			[Rect2(1030, 170, 150, 170), Color("#FFB04A"), 0.42],
@@ -51,24 +51,24 @@ func render(host_object: Object) -> void:
 			var glow := TAVERN.CandleGlow.new()
 			glow.color = light[1]
 			glow.intensity = light[2]
-			glow.animate = host._motion_full()
-			host._tag_persistent(glow, "lights")
+			glow.animate = binding.motion_full()
+			binding.tag_persistent(glow, "lights")
 			kit._place(glow, light[0])
 	# Soft top and bottom scrims keep the lockup and the footer legible over busy kitchen art.
 	kit._place(kit._vertical_scrim(Color(INK, 0.72), Color(INK, 0.0)), Rect2(0, 0, 1280, 300))
 	kit._place(kit._vertical_scrim(Color(INK, 0.0), Color(INK, 0.78)), Rect2(0, 560, 1280, 160))
-	if not host.reduce_motion and host.motion_mode != JUICE_PROFILES.MOTION_MINIMAL and host.particle_density > 0.0 and host._persistent_node("embers") == null:
-		var embers := TAVERN.make_embers(Rect2(150, 400, 250, 50), maxi(4, roundi(22 * host.particle_density)))
-		host._tag_persistent(embers, "embers")
-		host.screen_layer.add_child(embers)
-		var motes := TAVERN.make_embers(Rect2(440, 180, 420, 300), maxi(3, roundi(14 * host.particle_density)), Color("#E9D7FF"), 7.0, Vector2(4, 12), Vector2(0.25, 0.6), -1.0)
+	if not binding.reduce_motion and binding.motion_mode != JUICE_PROFILES.MOTION_MINIMAL and binding.particle_density > 0.0 and binding.persistent_node("embers") == null:
+		var embers := TAVERN.make_embers(Rect2(150, 400, 250, 50), maxi(4, roundi(22 * binding.particle_density)))
+		binding.tag_persistent(embers, "embers")
+		binding.screen_layer.add_child(embers)
+		var motes := TAVERN.make_embers(Rect2(440, 180, 420, 300), maxi(3, roundi(14 * binding.particle_density)), Color("#E9D7FF"), 7.0, Vector2(4, 12), Vector2(0.25, 0.6), -1.0)
 		motes.spread = 180.0
-		host._tag_persistent(motes, "embers")
-		host.screen_layer.add_child(motes)
+		binding.tag_persistent(motes, "embers")
+		binding.screen_layer.add_child(motes)
 
 	# Hanging START sign; its chains are a separate node placed before the lockup so they disappear
 	# behind the logo while the sign itself stays in front.
-	var start_button: Button = kit._button(host.t("title.start"), host.start_new_run, EMBER)
+	var start_button: Button = kit._button(binding.t("title.start"), binding.start_new_run, EMBER)
 	start_button.name = "TitleStartButton"
 	start_button.set_meta("juice_preserve_position", true)
 	kit._plaque(start_button, "sign", TAVERN.BRASS, 26)
@@ -80,11 +80,11 @@ func render(host_object: Object) -> void:
 	chains.chain_height = 150.0
 	kit._place(chains, Rect2(start_button.position, start_button.size))
 	var sway := TAVERN.SwayDriver.new()
-	sway.amplitude = 0.012 if host._motion_full() else 0.0
+	sway.amplitude = 0.012 if binding.motion_full() else 0.0
 	sway.initial_swing = 0.05 if animate else 0.0
 	start_button.add_child(sway)
 
-	var title: Label = kit._label(host.t("title.heading"), 74, Color("#FFE8B4"), HORIZONTAL_ALIGNMENT_CENTER)
+	var title: Label = kit._label(binding.t("title.heading"), 74, Color("#FFE8B4"), HORIZONTAL_ALIGNMENT_CENTER)
 	title.name = "TitleHeading"
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	kit._set_font(title, L10N.TITLE_FONT_RESOURCE)
@@ -96,21 +96,21 @@ func render(host_object: Object) -> void:
 	title.add_theme_constant_override("shadow_outline_size", 14)
 	kit._fit_label_width(title, 1040.0, 52)
 	kit._place(title, Rect2(120, 58, 1040, 104))
-	if host._motion_full():
+	if binding.motion_full():
 		title.material = TAVERN.shine_material(title.size, 5.5)
-	var ribbon_start_index: int = host.screen_layer.get_child_count()
-	host._place_title_subtitle(host.t("title.subtitle"), 172.0)
-	var ribbon_parts: Array = host.screen_layer.get_children().slice(ribbon_start_index)
+	var ribbon_start_index: int = binding.screen_layer.get_child_count()
+	binding.place_title_subtitle(binding.t("title.subtitle"), 172.0)
+	var ribbon_parts: Array = binding.screen_layer.get_children().slice(ribbon_start_index)
 	kit._place(start_button, Rect2(470, 262, 340, 86))
 	kit._fit_plaque_text(start_button, 26, 16, 34.0)
 	start_button.pivot_offset = Vector2(170, -150)
 
 	# Secondary actions: wooden plates nailed to the front of the counter.
 	var plates: Array[Button] = []
-	var leaderboard_button: Button = kit._button(host.t("title.leaderboard"), host._open_leaderboard, TEAL)
+	var leaderboard_button: Button = kit._button(binding.t("title.leaderboard"), binding.open_leaderboard, TEAL)
 	leaderboard_button.name = "TitleLeaderboardButton"
 	plates.append(leaderboard_button)
-	var settings_button: Button = kit._button(host.t("title.settings"), func(): host.settings_open = true; host._render_current_screen(), COPPER)
+	var settings_button: Button = kit._button(binding.t("title.settings"), func(): binding.settings_open = true; binding.render_current_screen(), COPPER)
 	settings_button.name = "TitleSettingsButton"
 	plates.append(settings_button)
 	for plate_index in range(plates.size()):
@@ -122,54 +122,54 @@ func render(host_object: Object) -> void:
 	# A suspended run adds a wide plate above the two small ones; without a
 	# valid save the title screen is unchanged.
 	var continue_button: Button = null
-	if host.has_resumable_run():
-		continue_button = kit._button(host.t("title.continue"), host.continue_run, EMBER)
+	if binding.has_resumable_run():
+		continue_button = kit._button(binding.t("title.continue"), binding.continue_run, EMBER)
 		continue_button.name = "TitleContinueButton"
 		kit._plaque(continue_button, "plate", TAVERN.BRASS, 16)
 		kit._place(continue_button, Rect2(427, 556, 426, 48))
 		kit._fit_plaque_text(continue_button, 16, 12, 28.0)
 		continue_button.pivot_offset = Vector2(213, 24)
 
-	var licenses: Button = kit._button(host.t("ui.open_source_licenses"), OpenSourceLicenses.open.bind(host), COPPER)
+	var licenses: Button = kit._button(binding.t("ui.open_source_licenses"), OpenSourceLicenses.open.bind(self), COPPER)
 	licenses.name = "OpenSourceLicensesButton"
 	licenses.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-	host._style_title_quiet(licenses, 12, 6, false)
+	binding.style_title_quiet(licenses, 12, 6, false)
 	kit._place(licenses, Rect2(16, 684, 200, 28))
-	var hints: Control = host._place_input_hints(Rect2(440, 678, 400, 30))
+	var hints: Control = binding.place_input_hints(Rect2(440, 678, 400, 30))
 
 	var menu_items: Array[Button] = [start_button]
 	if continue_button != null:
 		menu_items.append(continue_button)
 	menu_items.append_array(plates)
 	var cursor := TAVERN.SelectionBrackets.new()
-	cursor.reduce_motion = not host._motion_full()
-	host.screen_layer.add_child(cursor)
+	cursor.reduce_motion = not binding.motion_full()
+	binding.screen_layer.add_child(cursor)
 	var focus_target: Button = continue_button if continue_button != null else start_button
 	cursor.snap_to(focus_target)
-	host._title_cursor = cursor
+	binding.title_cursor = cursor
 	for item: Button in menu_items:
 		item.focus_entered.connect(func():
 			if is_instance_valid(cursor):
 				cursor.target = item
 		)
 		item.mouse_entered.connect(func():
-			if not item.has_focus() and not (host.leaderboard_open or host.settings_open or host.rules_open):
+			if not item.has_focus() and not (binding.leaderboard_open or binding.settings_open or binding.rules_open):
 				item.grab_focus()
 		)
-	cursor.visible = not (host.leaderboard_open or host.settings_open or host.rules_open)
+	cursor.visible = not (binding.leaderboard_open or binding.settings_open or binding.rules_open)
 
 	if animate:
-		host._title_entrance(title, ribbon_parts, start_button, plates, [licenses, hints])
+		binding.title_entrance(title, ribbon_parts, start_button, plates, [licenses, hints])
 
-	if host.leaderboard_open:
-		host._render_leaderboard_overlay()
-	elif host.rules_open:
-		host._render_rules_overlay()
-	elif host.settings_open:
-		host._render_settings_overlay()
+	if binding.leaderboard_open:
+		binding.render_leaderboard_overlay()
+	elif binding.rules_open:
+		binding.render_rules_overlay()
+	elif binding.settings_open:
+		binding.render_settings_overlay()
 	else:
-		host._defer_focus(focus_target)
-	host._post_render()
+		binding.defer_focus(focus_target)
+	binding.post_render()
 
 
 ## Staggered title entrance: logo drops and settles, the sign swings down on its chains, plates rise.

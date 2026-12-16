@@ -201,6 +201,8 @@ const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
 var _resolver_instance
 const UI_KIT := preload("res://scripts/ui_kit.gd")
 var _ui_kit_instance
+const VIEW_BINDING := preload("res://scripts/view_binding.gd")
+var _view_binding_instance
 const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
 ## Screen components are instanced from their own scenes (scenes/views/*.tscn)
@@ -405,8 +407,10 @@ func _ready() -> void:
 func _install_views() -> void:
 	var kit = _ui_kit()
 	var views: Array[Node] = [_kitchen_view, _battle_hud, _field_view, _overlay_view, _screens_view, _title_view]
+	var binding = _view_binding()
 	for view: Node in views:
 		view.set("kit", kit)
+		view.set("binding", binding)
 		if view.get_parent() == null:
 			add_child(view)
 
@@ -928,7 +932,7 @@ func _skip_tutorial() -> void:
 
 
 func _render_tutorial() -> void:
-	_overlay_view.render_tutorial(self)
+	_overlay_view.render_tutorial(_view_binding())
 
 func _tutorial_spotlight_rect(target: String, focus_rect: Rect2) -> Rect2:
 	if target != "first_enemy" or pending_action.get("kind") != "spell":
@@ -2577,6 +2581,13 @@ func _ui_kit():
 	return _ui_kit_instance
 
 
+func _view_binding():
+	if _view_binding_instance == null:
+		_view_binding_instance = VIEW_BINDING.new()
+		_view_binding_instance.attach(self)
+	return _view_binding_instance
+
+
 func _play_click_sfx() -> void:
 	if juice != null:
 		juice.play_sfx("click", -11.0)
@@ -3069,14 +3080,14 @@ func _on_juice_press(control: Control, pressed: bool) -> void:
 
 
 func _show_card_preview(card_id: String, servings: int, source: Control = null) -> void:
-	_overlay_view.show_card_preview(self, card_id, servings, source)
+	_overlay_view.show_card_preview(_view_binding(), card_id, servings, source)
 
 func _card_preview_screen_rect(_source: Control = null) -> Rect2:
 	return _target_battle_zone(&"preview")
 
 
 func _hide_card_preview() -> void:
-	_overlay_view.hide_card_preview(self)
+	_overlay_view.hide_card_preview(_view_binding())
 
 func _style(color: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
 	return _ui_kit()._style(color, border, width, radius)
@@ -3242,7 +3253,7 @@ func _present_modal(parent: Control, start_index: int, key: String) -> Control:
 
 
 func _render_title() -> void:
-	_title_view.render(self)
+	_title_view.render(_view_binding())
 
 func _title_entrance(title: Control, ribbon_parts: Array, sign: Control, plates: Array[Button], extras: Array) -> void:
 	var title_rest := title.position
@@ -3496,7 +3507,7 @@ func _close_leaderboard() -> void:
 
 
 func _render_leaderboard_overlay() -> void:
-	_overlay_view.render_leaderboard_overlay(self)
+	_overlay_view.render_leaderboard_overlay(_view_binding())
 
 func _render_leaderboards(rect: Rect2, _show_refresh: bool, show_name_edit := false) -> void:
 	_overlay_view.render_leaderboards(rect, _show_refresh, show_name_edit)
@@ -3505,7 +3516,7 @@ func _render_leaderboard_column(heading: String, records: Array[Dictionary], rec
 	_overlay_view.render_leaderboard_column(heading, records, rect, is_local)
 
 func _render_rules_overlay() -> void:
-	_overlay_view.render_rules_overlay(self)
+	_overlay_view.render_rules_overlay(_view_binding())
 
 func _centered_safe_modal_rect(preferred_size: Vector2) -> Rect2:
 	var modal_bounds := _target_battle_zone(&"modal")
@@ -3514,7 +3525,7 @@ func _centered_safe_modal_rect(preferred_size: Vector2) -> Rect2:
 
 
 func _render_settings_overlay(parent: Control = null) -> void:
-	_overlay_view.render_settings(self, parent)
+	_overlay_view.render_settings(_view_binding(), parent)
 
 func _modal_panel_on(parent: Control, rect: Rect2, accent: Color) -> Panel:
 	var panel := Panel.new()
@@ -3583,7 +3594,7 @@ func _settings_row(parent: Control, rect: Rect2, key: String, value_text: String
 
 
 func _render_pause_overlay() -> void:
-	_overlay_view.render_pause(self)
+	_overlay_view.render_pause(_view_binding())
 
 func _render_battle() -> void:
 	prior_hand_positions = visual_hand_positions.duplicate()
@@ -3627,7 +3638,7 @@ func _add_battle_lights() -> void:
 
 
 func _render_top_status() -> void:
-	_battle_hud.render_top_status(self)
+	_battle_hud.render_top_status(_view_binding())
 
 func _place_deck_face_cover(parent: Control, deck_origin: Vector2, name_prefix: String) -> TextureRect:
 	var clip := Control.new()
@@ -3701,7 +3712,7 @@ func _render_resource_pips(start: Vector2, value: int, maximum: int, color: Colo
 
 
 func _render_resource_pips_on(parent: Control, start: Vector2, value: int, maximum: int, color: Color, diameter := 12.0) -> void:
-	_battle_hud.render_resource_pips_on(self, parent, start, value, maximum, color, diameter)
+	_battle_hud.render_resource_pips_on(_view_binding(), parent, start, value, maximum, color, diameter)
 
 func _banner_mana_context() -> Dictionary:
 	if banner_text == t("battle.your_turn_mana", {"mana": player_mana}):
@@ -3715,7 +3726,7 @@ func _banner_mana_context() -> Dictionary:
 
 
 func _render_board_row(board: Array[Dictionary], friendly: bool) -> void:
-	_field_view.render_board_row(self, board, friendly)
+	_field_view.render_board_row(_view_binding(), board, friendly)
 
 func _board_slot_rects(friendly: bool, slot_count: int) -> Array[Rect2]:
 	var result: Array[Rect2] = []
@@ -3872,7 +3883,7 @@ func _prediction_kind(unit: Dictionary, friendly: bool) -> String:
 
 
 func _render_hand() -> void:
-	_field_view.render_hand(self)
+	_field_view.render_hand(_view_binding())
 
 func _hand_layout_rects(card_count: int) -> Array[Rect2]:
 	var result: Array[Rect2] = []
@@ -3924,7 +3935,7 @@ func _packed_card_x(area: Rect2, index: int, count: int, card_width: float) -> f
 
 
 func _render_player_deck() -> void:
-	_field_view.render_player_deck(self)
+	_field_view.render_player_deck(_view_binding())
 
 func _add_draw_card_cover(card_button: Button, width: float, height: float) -> void:
 	var cover := Control.new()
@@ -4199,10 +4210,10 @@ func _spread_hand_neighbors(uid: int, entered: bool) -> void:
 
 
 func _render_battle_controls() -> void:
-	_battle_hud.render_controls(self)
+	_battle_hud.render_controls(_view_binding())
 
 func _render_player_mana_pool() -> void:
-	_battle_hud.render_player_mana_pool(self)
+	_battle_hud.render_player_mana_pool(_view_binding())
 
 func _open_service_history() -> void:
 	if screen_name != "battle" or service_history_open:
@@ -4221,10 +4232,10 @@ func _close_service_history() -> void:
 
 
 func _render_service_history_dialog() -> void:
-	_overlay_view.render_service_history(self)
+	_overlay_view.render_service_history(_view_binding())
 
 func _render_kitchen() -> void:
-	_kitchen_view.render(self)
+	_kitchen_view.render(_view_binding())
 
 
 func _recipe_cost_text(recipe: Dictionary) -> String:
@@ -4237,16 +4248,16 @@ func _recipe_cost_text(recipe: Dictionary) -> String:
 
 
 func _render_deck_overlay() -> void:
-	_overlay_view.render_deck_overlay(self)
+	_overlay_view.render_deck_overlay(_view_binding())
 
 func _render_route() -> void:
-	_screens_view.render_route(self)
+	_screens_view.render_route(_view_binding())
 
 func _render_route_card(encounter_id: String, rect: Rect2, route_name: String, description: String) -> void:
-	_screens_view.render_route_card(self, encounter_id, rect, route_name, description)
+	_screens_view.render_route_card(_view_binding(), encounter_id, rect, route_name, description)
 
 func _render_end() -> void:
-	_screens_view.render_end(self)
+	_screens_view.render_end(_view_binding())
 
 func _reveal_run_result(score_label: Label, stars: Control) -> void:
 	if last_rendered_screen != "end":
@@ -4285,10 +4296,10 @@ func _reveal_run_result(score_label: Label, stars: Control) -> void:
 
 
 func _render_victory_legendary_showcase() -> void:
-	_screens_view.render_victory_legendary_showcase(self)
+	_screens_view.render_victory_legendary_showcase(_view_binding())
 
 func _render_end_summary_table(summary: String, rect: Rect2) -> void:
-	_screens_view.render_end_summary_table(self, summary, rect)
+	_screens_view.render_end_summary_table(_view_binding(), summary, rect)
 
 func _technique_sfx_kind(definition: Dictionary) -> String:
 	if String(definition.get("type", "")) != "spell":
