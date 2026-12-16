@@ -52,7 +52,8 @@
 - 节点复用（2026-12-16）：`_clear_ui()` 现在保留带 `persist_screen`/`persist_name` 标记的持久节点；`_add_background`、`_ensure_shade`、`_add_battle_lights`、标题的灯光/粒子/漂移背景在**同一界面重复渲染时复用同一批节点**（不再重建、重启常驻动画），切屏时旧界面持久节点照常释放。测试：`test/screen_reuse_test.gd`。**战斗顶部 HUD 已改为增量更新**：`battle_hud.gd` 的 `render_top_status()` 计算状态签名（遭遇、双方英雄血/甲/法力、横幅文字颜色、对手手牌与牌库数量、布局档位、pending_action、守卫），签名不变就直接复用既有 HUD 节点并只恢复宿主引用，变了才释放重建；HUD 节点带 `persist_name="hud"`。**手牌、场面单位、控制栏、弹层仍是每次全量重建。**
 - 增量更新（2026-12-16 续）：`battle_hud.render_top_status`/`render_controls`、`battle_field_view.render_hand`/`render_board_row`/`render_player_deck` 均按状态签名复用节点（签名不变就跳过重建并恢复宿主引用，签名变化才释放重建；`_tag_persistent_since` / `_free_persistent_group` / `_reorder_persistent_group` 保证绘制顺序）。`test/screen_reuse_test.gd` 38 项断言。
 - 组件现状：`battle_hud.gd`（HUD 顶部 + 控制栏 + 法力池/能量点）、`battle_field_view.gd`（手牌/场面/牌库）、`kitchen_view.gd`、`screens_view.gd`（路线/结算/路线卡/结算表/传说展示）、`overlay_view.gd`（服务记录/暂停/牌库/设置/规则/本地战绩）、`title_view.gd`。
-- 尚未做：`card_game.gd` 约 4900 行。卡牌悬停预览 `_show_card_preview` 与教程 `_render_tutorial` 仍在 `card_game.gd`；组件通过 `host` 回调宿主，不是独立 `.tscn` 场景；`card_game.gd` 里仍保留大量通用构建设施函数（`_button`/`_place`/`_label` 等）。
+- 卡牌悬停预览（`show_card_preview`/`hide_card_preview`）与教程 callout（`render_tutorial`）已并入 `overlay_view.gd`，`card_game.gd` 同名函数为一行委托。
+- 现状：`card_game.gd` 约 4820 行，保留各界面编排（`_render_battle/_render_kitchen/_render_route/_render_end/_render_current_screen` 等）与通用 UI 构建工具函数（`_button`/`_place`/`_label`/`_style` 等）。组件通过 `host` 回调宿主，不是独立 `.tscn` 场景——这是剩余项。
 
 ## 背景资料
 

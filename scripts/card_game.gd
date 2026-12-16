@@ -913,16 +913,7 @@ func _skip_tutorial() -> void:
 
 
 func _render_tutorial() -> void:
-	if tutorial_callout == null:
-		return
-	var step := _tutorial_current_step()
-	if screen_name != "battle" or pause_open or service_history_open or step.is_empty() or String(step.get("advance", "")) == "wait":
-		tutorial_callout.dismiss()
-		return
-	var target := String(step.get("target", "none"))
-	var focus_rect := _tutorial_focus_rect(target)
-	tutorial_callout.present(step, focus_rect, _tweak_float(&"ui.font_scale", 1.0), _tutorial_spotlight_rect(target, focus_rect))
-
+	_overlay_view.render_tutorial(self)
 
 func _tutorial_spotlight_rect(target: String, focus_rect: Rect2) -> Rect2:
 	if target != "first_enemy" or pending_action.get("kind") != "spell":
@@ -3188,85 +3179,14 @@ func _on_juice_press(control: Control, pressed: bool) -> void:
 
 
 func _show_card_preview(card_id: String, servings: int, source: Control = null) -> void:
-	if card_id.is_empty() or juice == null:
-		return
-	_hide_card_preview()
-	var definition := DB.card(card_id)
-	if definition.is_empty():
-		return
-	var preview := Panel.new()
-	var preview_screen_rect := _card_preview_screen_rect(source)
-	var preview_rect := _rect_between_canvas_items(screen_layer, juice, preview_screen_rect)
-	preview.position = preview_rect.position
-	preview.size = preview_rect.size
-	preview.set_meta("screen_rect", preview_screen_rect)
-	preview.pivot_offset = preview.size * 0.5
-	var preview_scale := _tweak_float(&"ui.card_preview_scale", 1.0)
-	preview.scale = Vector2.ONE * 0.92 * preview_scale
-	preview.modulate = Color.WHITE
-	preview.z_as_relative = false
-	preview.z_index = CARD_PREVIEW_Z_INDEX
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview.add_theme_stylebox_override("panel", _style(Color(CONTENT_BG, 1.0), _rarity_color(definition.get("rarity", "common")), 3, 16))
-	var preview_trim := TAVERN.CardTrim.new()
-	preview_trim.accent = _rarity_color(definition.get("rarity", "common"))
-	preview_trim.rarity = String(definition.get("rarity", "common"))
-	preview_trim.art_rect = Rect2(17, 14, 212, 178)
-	preview_trim.name_rect = Rect2(12, 219, 222, 32)
-	preview_trim.show_jewel = false
-	preview_trim.size = preview.size
-	var art := _texture(DB.art(definition.art))
-	art.position = Vector2(17, 14)
-	art.size = Vector2(212, 178)
-	# The trim rides on the art node behind it (show_behind_parent), so it draws over the panel but under
-	# the art, cost, name and rules while the preview keeps its art/cost/name child order.
-	preview.add_child(art)
-	preview_trim.position = -art.position
-	preview_trim.show_behind_parent = true
-	art.add_child(preview_trim)
-	var cost := _mana_readout(str(int(definition.cost)), 20, MANA_BLUE, 26.0)
-	cost.position = Vector2(18, 194)
-	cost.size = Vector2(210, 24)
-	preview.add_child(cost)
-	var title := _display_label(t(definition.name_key), L10N.NAME_FONT_RESOURCE, 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	title.position = Vector2(15, 218)
-	title.size = Vector2(216, 34)
-	preview.add_child(title)
-	_fit_label_width(title, 240.0, 13)
-	var rules := _card_description_label(t(definition.text_key), 14)
-	rules.position = Vector2(22, 252)
-	rules.size = Vector2(202, 63)
-	preview.add_child(rules)
-	if definition.type == "unit":
-		var stats := _card_stats_footer(int(definition.attack), int(definition.health), _rarity_color(definition.get("rarity", "common")), 20.0, 13)
-		stats.position = Vector2(15, 316)
-		stats.size = Vector2(216, 24)
-		preview.add_child(stats)
-	else:
-		var footer_text: String = t("card.servings", {"count": servings}) if definition.type == "dish" else t("card.type.%s" % String(definition.type))
-		var footer := _label(footer_text, 13, _rarity_color(definition.get("rarity", "common")), HORIZONTAL_ALIGNMENT_CENTER)
-		footer.add_theme_font_override("font", L10N.BUTTON_FONT_RESOURCE)
-		footer.position = Vector2(15, 316)
-		footer.size = Vector2(216, 24)
-		preview.add_child(footer)
-	juice.add_child(preview)
-	card_preview = preview
-	var tween := create_tween().set_parallel(true)
-	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(preview, "scale", Vector2.ONE * preview_scale, 0.14)
-
+	_overlay_view.show_card_preview(self, card_id, servings, source)
 
 func _card_preview_screen_rect(_source: Control = null) -> Rect2:
 	return _target_battle_zone(&"preview")
 
 
 func _hide_card_preview() -> void:
-	if card_preview == null or not is_instance_valid(card_preview):
-		card_preview = null
-		return
-	card_preview.queue_free()
-	card_preview = null
-
+	_overlay_view.hide_card_preview(self)
 
 func _style(color: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

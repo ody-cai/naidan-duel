@@ -16,6 +16,9 @@ const CRIMSON := Color("#D95757")
 const EMBER := Color("#F3A33C")
 const GOLD := Color("#FFD36A")
 const MUTED := Color("#BBAF9A")
+const MANA_BLUE := Color("#4AD9FF")
+const CONTENT_BG := Color(0.0, 0.0, 0.0, 0.75)
+const CARD_PREVIEW_Z_INDEX := 2048
 const MODAL_MASK := Color("#000000")
 const PAUSE_MODAL_Z_INDEX := 4096
 
@@ -394,3 +397,95 @@ func render_leaderboards(rect: Rect2, show_refresh: bool, show_name_edit := fals
 
 func render_leaderboard_column(heading: String, records: Array[Dictionary], rect: Rect2, is_local: bool) -> void:
 	_render_leaderboard_column(heading, records, rect, is_local)
+
+
+func show_card_preview(host_object: Object, card_id: String, servings: int, source: Control = null) -> void:
+	host = host_object
+	if card_id.is_empty() or host.juice == null:
+		return
+	hide_card_preview(host)
+	var definition: Dictionary = DB.card(card_id)
+	if definition.is_empty():
+		return
+	var preview: Panel = Panel.new()
+	var preview_screen_rect: Rect2 = host._card_preview_screen_rect(source)
+	var preview_rect: Rect2 = host._rect_between_canvas_items(host.screen_layer, host.juice, preview_screen_rect)
+	preview.position = preview_rect.position
+	preview.size = preview_rect.size
+	preview.set_meta("screen_rect", preview_screen_rect)
+	preview.pivot_offset = preview.size * 0.5
+	var preview_scale: float = host._tweak_float(&"ui.card_preview_scale", 1.0)
+	preview.scale = Vector2.ONE * 0.92 * preview_scale
+	preview.modulate = Color.WHITE
+	preview.z_as_relative = false
+	preview.z_index = CARD_PREVIEW_Z_INDEX
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.add_theme_stylebox_override("panel", host._style(Color(CONTENT_BG, 1.0), host._rarity_color(definition.get("rarity", "common")), 3, 16))
+	var preview_trim := TAVERN.CardTrim.new()
+	preview_trim.accent = host._rarity_color(definition.get("rarity", "common"))
+	preview_trim.rarity = String(definition.get("rarity", "common"))
+	preview_trim.art_rect = Rect2(17, 14, 212, 178)
+	preview_trim.name_rect = Rect2(12, 219, 222, 32)
+	preview_trim.show_jewel = false
+	preview_trim.size = preview.size
+	var art: TextureRect = host._texture(DB.art(definition.art))
+	art.position = Vector2(17, 14)
+	art.size = Vector2(212, 178)
+	# The trim rides on the art node behind it (show_behind_parent), so it draws over the panel but under
+	# the art, cost, name and rules while the preview keeps its art/cost/name child order.
+	preview.add_child(art)
+	preview_trim.position = -art.position
+	preview_trim.show_behind_parent = true
+	art.add_child(preview_trim)
+	var cost: HBoxContainer = host._mana_readout(str(int(definition.cost)), 20, MANA_BLUE, 26.0)
+	cost.position = Vector2(18, 194)
+	cost.size = Vector2(210, 24)
+	preview.add_child(cost)
+	var title: Label = host._display_label(host.t(definition.name_key), L10N.NAME_FONT_RESOURCE, 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	title.position = Vector2(15, 218)
+	title.size = Vector2(216, 34)
+	preview.add_child(title)
+	host._fit_label_width(title, 240.0, 13)
+	var rules: Label = host._card_description_label(host.t(definition.text_key), 14)
+	rules.position = Vector2(22, 252)
+	rules.size = Vector2(202, 63)
+	preview.add_child(rules)
+	if definition.type == "unit":
+		var stats: Control = host._card_stats_footer(int(definition.attack), int(definition.health), host._rarity_color(definition.get("rarity", "common")), 20.0, 13)
+		stats.position = Vector2(15, 316)
+		stats.size = Vector2(216, 24)
+		preview.add_child(stats)
+	else:
+		var footer_text: String = host.t("card.servings", {"count": servings}) if definition.type == "dish" else host.t("card.type.%s" % String(definition.type))
+		var footer: Label = host._label(footer_text, 13, host._rarity_color(definition.get("rarity", "common")), HORIZONTAL_ALIGNMENT_CENTER)
+		footer.add_theme_font_override("font", L10N.BUTTON_FONT_RESOURCE)
+		footer.position = Vector2(15, 316)
+		footer.size = Vector2(216, 24)
+		preview.add_child(footer)
+	host.juice.add_child(preview)
+	host.card_preview = preview
+	var tween: Tween = host.create_tween().set_parallel(true)
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(preview, "scale", Vector2.ONE * preview_scale, 0.14)
+
+
+func hide_card_preview(host_object: Object) -> void:
+	host = host_object
+	if host.card_preview == null or not is_instance_valid(host.card_preview):
+		host.card_preview = null
+		return
+	host.card_preview.queue_free()
+	host.card_preview = null
+
+
+func render_tutorial(host_object: Object) -> void:
+	host = host_object
+	if host.tutorial_callout == null:
+		return
+	var step: Dictionary = host._tutorial_current_step()
+	if host.screen_name != "battle" or host.pause_open or host.service_history_open or step.is_empty() or String(step.get("advance", "")) == "wait":
+		host.tutorial_callout.dismiss()
+		return
+	var target: String = String(step.get("target", "none"))
+	var focus_rect: Rect2 = host._tutorial_focus_rect(target)
+	host.tutorial_callout.present(step, focus_rect, host._tweak_float(&"ui.font_scale", 1.0), host._tutorial_spotlight_rect(target, focus_rect))
