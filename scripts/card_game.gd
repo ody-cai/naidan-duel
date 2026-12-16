@@ -201,6 +201,8 @@ const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
 var _resolver_instance
 const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
+const KITCHEN_VIEW := preload("res://scripts/kitchen_view.gd")
+var _kitchen_view := KITCHEN_VIEW.new()
 
 
 ## Battle resolution (effects, combat, harvest, draw) lives in
@@ -5171,134 +5173,7 @@ func _render_service_history_dialog() -> void:
 
 
 func _render_kitchen() -> void:
-	recipe_anchors.clear()
-	reward_anchors.clear()
-	_clear_ui()
-	_add_background(DB.art("kitchen_break"), Color("#BFFFFFFF"))
-	var shade := ColorRect.new()
-	shade.color = _shade_color(Color("#69100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_layer.add_child(shade)
-
-	_plank_on(screen_layer, Rect2(24, 18, 1232, 60), "sign", banner_color, "KitchenBannerPlank")
-	_heading(screen_layer, banner_text, 20, banner_color.lightened(0.25), Rect2(42, 27, 1196, 42), HORIZONTAL_ALIGNMENT_CENTER)
-
-	_board_on(screen_layer, Rect2(28, 96, 248, 544), COPPER, false, "KitchenChefBoard")
-	_place(_texture(DB.art("chef_sama")), Rect2(47, 108, 210, 190))
-	_heading(screen_layer, t("player.chef_sama"), 20, CREAM, Rect2(47, 292, 210, 34), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_label(t("kitchen.health", {"current": player_health, "maximum": player_max_health}), 17, TEAL, HORIZONTAL_ALIGNMENT_CENTER), Rect2(47, 326, 210, 27))
-	_place(_label(t("kitchen.pantry"), 16, EMBER, HORIZONTAL_ALIGNMENT_CENTER), Rect2(47, 350, 210, 28))
-	_place(_texture(DB.art("juice_pantry_jar")), Rect2(49, 382, 48, 83))
-	var kitchen_ingredients := ["fungus", "herb", "meat", "ember"]
-	for ingredient_index in range(kitchen_ingredients.size()):
-		var ingredient_id: String = kitchen_ingredients[ingredient_index]
-		var ingredient_y := 385.0 + ingredient_index * 25.0
-		_place(_texture(DB.art("ingredient_" + ingredient_id)), Rect2(68, ingredient_y, 24, 24))
-		_place(_label(t("kitchen.ingredient_count", {"ingredient": _ingredient_name(ingredient_id), "count": int(pantry[ingredient_id])}), 15, CREAM), Rect2(100, ingredient_y, 125, 24))
-	pantry_anchor = Vector2(80, 427)
-	_place_plaque_on(screen_layer, _button(t("kitchen.view_deck", {"count": run_deck.size()}), func(): deck_overlay_open = true; _render_kitchen(), TEAL), Rect2(49, 525, 206, 49), "plate", TEAL, 15)
-	var continue_button := _place_plaque_on(screen_layer, _button(t("common.continue"), _continue_from_kitchen, EMBER), Rect2(49, 583, 206, 44), "plate", GOLD, 16)
-	continue_button.add_theme_color_override("font_color", Color("#FFE3A0"))
-
-	_board_on(screen_layer, Rect2(294, 96, 580, 544), COPPER, false, "KitchenCookBoard")
-	_heading(screen_layer, t("kitchen.cook_heading"), 23, CREAM, Rect2(316, 109, 536, 38), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_texture(DB.art("juice_cooking_cauldron")), Rect2(785, 102, 70, 70))
-	_place(_label(t("kitchen.cook_description"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(316, 145, 536, 26))
-	var recipe_ids := ["mooncap_broth", "braised_bulwark", "dragonpepper_roast", "leftover_stew"]
-	for index in range(recipe_ids.size()):
-		var recipe_id: String = recipe_ids[index]
-		var recipe: Dictionary = DB.RECIPES[recipe_id]
-		var definition := DB.card(recipe.card)
-		var recipe_y := 185.0 + index * 105.0
-		var art := _texture(DB.art(definition.art))
-		_place(art, Rect2(315, recipe_y + 4, 78, 86))
-		var cost_text := _recipe_cost_text(recipe)
-		_place_display_on(screen_layer, _display_label(t(recipe.name_key), L10N.NAME_FONT_RESOURCE, 17, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 2), Rect2(405, recipe_y + 4, 260, 25), 12)
-		_place(_label(t("kitchen.recipe_details", {"cost": cost_text, "summary": t(recipe.summary_key)}), 13, MUTED), Rect2(405, recipe_y + 31, 260, 54))
-		var cook_button := _button(t("kitchen.cook"), func(id := recipe_id): _cook_recipe(id), EMBER, not _can_cook(recipe_id))
-		cook_button.set_meta("juice_kind", "recipe")
-		_place_plaque_on(screen_layer, cook_button, Rect2(702, recipe_y + 18, 145, 56), "plate", EMBER, 17)
-		if index < recipe_ids.size() - 1:
-			_place(_chalk_rule(), Rect2(318, recipe_y + 97, 530, 1))
-		recipe_anchors[recipe_id] = Vector2(774, recipe_y + 46)
-
-	_board_on(screen_layer, Rect2(892, 96, 364, 544), GOLD, false, "KitchenRewardBoard")
-	_heading(screen_layer, t("kitchen.reward_heading"), 22, CREAM, Rect2(912, 109, 324, 36), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_label(t("kitchen.reward_description"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(912, 144, 324, 24))
-	var compact_rewards := reward_options.size() > 3
-	for index in range(reward_options.size()):
-		var card_id := reward_options[index]
-		var definition := DB.card(card_id)
-		var revealed := bool(reward_revealed.get(card_id, false))
-		var column := index % 2 if compact_rewards else 0
-		var row := index / 2 if compact_rewards else index
-		var y := 182.0 + row * 118.0
-		var x := 916.0 + column * 158.0
-		var reward_width := 150.0 if compact_rewards else 316.0
-		var reward_button := _button("", func(id := card_id):
-			if bool(reward_revealed.get(id, false)):
-				_select_reward(id)
-			else:
-				_reveal_reward(id)
-		, _rarity_color(definition.rarity) if revealed else GOLD.darkened(0.35), reward_done)
-		reward_button.set_meta("juice_kind", "reward")
-		reward_button.set_meta("reward_revealed", revealed)
-		_plaque(reward_button, "row", _rarity_color(definition.rarity) if revealed else GOLD, 13)
-		_place(reward_button, Rect2(x, y, reward_width, 102))
-		reward_anchors[card_id] = Vector2(x + reward_width * 0.5, y + 51)
-		if not revealed:
-			var back := _texture(DB.art("juice_card_back"))
-			back.position = Vector2(8, 6)
-			back.size = Vector2(68, 90)
-			reward_button.add_child(back)
-			var hidden := _label(t("kitchen.sealed_card"), 11 if compact_rewards else 13, EMBER, HORIZONTAL_ALIGNMENT_CENTER)
-			hidden.position = Vector2(76, 18)
-			hidden.size = Vector2(reward_width - 82, 66)
-			reward_button.add_child(hidden)
-			continue
-		var art := _texture(DB.art(definition.art))
-		art.position = Vector2(8, 8)
-		art.size = Vector2(54, 84) if compact_rewards else Vector2(78, 84)
-		reward_button.add_child(art)
-		var text_x := 68.0 if compact_rewards else 94.0
-		var text_width := reward_width - text_x - 8.0
-		var cost_readout := _mana_readout(
-			str(int(definition.cost)),
-			10 if compact_rewards else 12,
-			CREAM,
-			15.0 if compact_rewards else 18.0
-		)
-		cost_readout.name = "LegendaryRewardCost"
-		cost_readout.position = Vector2(text_x, 9)
-		cost_readout.size = Vector2(38 if compact_rewards else 48, 27)
-		cost_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		reward_button.add_child(cost_readout)
-		var name_x := text_x + (40.0 if compact_rewards else 50.0)
-		var reward_name := _label(t(definition.name_key), 9 if compact_rewards else 11, CREAM)
-		reward_name.name = "LegendaryRewardName"
-		reward_name.position = Vector2(name_x, 5)
-		reward_name.size = Vector2(reward_width - name_x - 8.0, 34)
-		reward_name.max_lines_visible = 2
-		reward_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		reward_button.add_child(reward_name)
-		var details := _label(t(definition.text_key), 9 if compact_rewards else 12, MUTED)
-		details.position = Vector2(text_x, 39)
-		details.size = Vector2(text_width, 51)
-		details.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		reward_button.add_child(details)
-	var all_revealed := true
-	for reward_id in reward_options:
-		if not bool(reward_revealed.get(reward_id, false)):
-			all_revealed = false
-			break
-	_place_plaque_on(screen_layer, _button(t("kitchen.reveal_all"), _reveal_all_rewards, TEAL, reward_done or all_revealed), Rect2(916, 553, 148, 48), "plate", TEAL, 14)
-	_place_plaque_on(screen_layer, _button(t("common.skip"), _skip_reward, MUTED, reward_done), Rect2(1074, 553, 118, 48), "plate", TAVERN.BRASS, 14)
-
-	if deck_overlay_open:
-		_render_deck_overlay()
-	_render_pause_overlay()
-	_post_render()
+	_kitchen_view.render(self)
 
 
 func _recipe_cost_text(recipe: Dictionary) -> String:
