@@ -199,6 +199,8 @@ var _run := RUN_STATE.new()
 var _battle := BATTLE_STATE.new()
 const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
 var _resolver_instance
+const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
+var _enemy_ai := ENEMY_AI.new()
 
 
 ## Battle resolution (effects, combat, harvest, draw) lives in
@@ -1317,68 +1319,41 @@ func end_player_turn() -> void:
 	await _run_enemy_turn(turn_generation)
 
 
+func _enemy_turn_limits() -> Dictionary:
+	return {
+		"max_mana": _consume_tweak_int(&"gameplay.max_mana", MAX_MANA),
+		"mana_per_turn": _consume_tweak_int(&"enemy.mana_per_turn", 1),
+		"cards_per_turn": _consume_tweak_int(&"enemy.cards_per_turn", 3),
+		"max_board_slots": _consume_tweak_int(&"gameplay.max_board_slots", MAX_BOARD),
+		"max_hand_size": _consume_tweak_int(&"gameplay.max_hand_size", MAX_HAND),
+		"passive_strength": roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0)),
+	}
+
+
+## Enemy turn orchestration. The decisions (mana growth, which card to play,
+## which target to attack) live in `scripts/enemy_ai.gd`; this loop only
+## executes the steps with pacing, rendering and end-state checks.
 func _run_enemy_turn(turn_generation: int) -> void:
 	if not _is_current_battle(turn_generation):
 		return
 	if _check_end_state():
 		return
-	enemy_max_mana = mini(
-		_consume_tweak_int(&"gameplay.max_mana", MAX_MANA),
-		enemy_max_mana + _consume_tweak_int(&"enemy.mana_per_turn", 1)
-	)
-	enemy_mana = enemy_max_mana
-	enemy_first_summon = true
-	for unit in enemy_board:
-		unit.ready = true
+	var limits := _enemy_turn_limits()
+	var fungal_healed := _enemy_ai.begin_turn(_battle, _run, limits)
+	if String(current_encounter_id) == "mold_monarch" and _enemy_has_ingredient("fungus"):
+		if fungal_healed > 0:
+			_queue_juice_event({"kind": "heal", "side": "enemy", "amount": fungal_healed})
+		_log(t("log.fungal_restore", {"health": int(limits.passive_strength)}))
+	_enemy_ai.draw_card(_battle, int(limits.max_hand_size), _shuffle_gameplay)
 
-	if current_encounter_id == "mold_monarch" and _enemy_has_ingredient("fungus"):
-		var fungal_before := enemy_health
-		enemy_health = mini(enemy_max_health, enemy_health + roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0)))
-		if enemy_health > fungal_before:
-			_queue_juice_event({"kind": "heal", "side": "enemy", "amount": enemy_health - fungal_before})
-		_log(t("log.fungal_restore", {"health": roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0))}))
-	_draw_enemy_card()
-
-	var plays := 0
-	while plays < _consume_tweak_int(&"enemy.cards_per_turn", 3) and enemy_board.size() < _consume_tweak_int(&"gameplay.max_board_slots", MAX_BOARD):
-		if not _is_current_battle(turn_generation):
-			return
-		var hand_index := _enemy_best_affordable_card()
-		if hand_index < 0:
+	while _is_current_battle(turn_generation):
+		var action: Dictionary = _enemy_ai.next_action(_battle, limits, _tweak_bool(&"gameplay.guard_enabled", true))
+		if action.is_empty():
 			break
-		var runtime_card: Dictionary = enemy_hand.pop_at(hand_index)
-		var definition: Dictionary = DB.card(runtime_card.id)
-		enemy_mana -= definition.cost
-		_summon_unit(runtime_card.id, false, true)
-		enemy_discard.append(runtime_card)
-		_log(t("log.serves", {"source": enemy_name, "card": t(definition.name_key)}))
-		plays += 1
-		_render_battle()
-		await _delay(0.48)
-		if not _is_current_battle(turn_generation):
-			return
-		if _check_end_state():
-			return
-
-	var attack_queue: Array[Dictionary] = enemy_board.duplicate()
-	for unit in attack_queue:
-		if not _is_current_battle(turn_generation):
-			return
-		if not unit.ready or unit.health <= 0 or not enemy_board.has(unit):
-			continue
-		var target_index := _choose_enemy_attack_target(unit)
-		unit.ready = false
-		if target_index >= 0 and target_index < player_board.size():
-			var target := player_board[target_index]
-			_log(t("log.attacks", {"source": t(unit.name_key), "target": t(target.name_key)}))
-			_resolve_unit_combat(unit, target, false)
+		if String(action.kind) == "play":
+			await _execute_enemy_play(action)
 		else:
-			_log(t("log.hits_chef", {"source": t(unit.name_key), "damage": int(unit.attack)}))
-			_queue_juice_event({"kind": "attack", "uid": int(unit.uid), "from_rect": _unit_visual_rect(unit), "destination": player_hero_anchor, "art": String(unit.art), "enemy": true})
-			_damage_player(unit.attack, true)
-		_remove_dead_units()
-		_render_battle()
-		await _delay(0.44)
+			await _execute_enemy_attack(action)
 		if not _is_current_battle(turn_generation):
 			return
 		if _check_end_state():
@@ -1390,15 +1365,37 @@ func _run_enemy_turn(turn_generation: int) -> void:
 	_begin_player_turn(true)
 
 
-func _enemy_best_affordable_card() -> int:
-	var costs: Array = []
-	for index in range(enemy_hand.size()):
-		costs.append(int(DB.card(enemy_hand[index].id).cost))
-	return RULES.best_affordable_card(costs, enemy_mana)
+func _execute_enemy_play(action: Dictionary) -> void:
+	var hand_index := int(action.hand_index)
+	if hand_index < 0 or hand_index >= enemy_hand.size():
+		return
+	var runtime_card: Dictionary = enemy_hand.pop_at(hand_index)
+	var definition: Dictionary = DB.card(runtime_card.id)
+	enemy_mana -= int(definition.cost)
+	_summon_unit(runtime_card.id, false, true)
+	enemy_discard.append(runtime_card)
+	_log(t("log.serves", {"source": enemy_name, "card": t(definition.name_key)}))
+	_render_battle()
+	await _delay(0.48)
 
 
-func _choose_enemy_attack_target(attacker: Dictionary) -> int:
-	return RULES.choose_enemy_attack_target(int(attacker.attack), player_board, _tweak_bool(&"gameplay.guard_enabled", true))
+func _execute_enemy_attack(action: Dictionary) -> void:
+	var unit: Dictionary = _battle.unit_by_uid(int(action.uid))
+	if unit.is_empty() or not enemy_board.has(unit):
+		return
+	unit.ready = false
+	var target_index := int(action.target_index)
+	if target_index >= 0 and target_index < player_board.size():
+		var target: Dictionary = player_board[target_index]
+		_log(t("log.attacks", {"source": t(unit.name_key), "target": t(target.name_key)}))
+		_resolve_unit_combat(unit, target, false)
+	else:
+		_log(t("log.hits_chef", {"source": t(unit.name_key), "damage": int(unit.attack)}))
+		_queue_juice_event({"kind": "attack", "uid": int(unit.uid), "from_rect": _unit_visual_rect(unit), "destination": player_hero_anchor, "art": String(unit.art), "enemy": true})
+		_damage_player(unit.attack, true)
+	_remove_dead_units()
+	_render_battle()
+	await _delay(0.44)
 
 
 func _on_hand_card_pressed(hand_index: int) -> void:
