@@ -203,6 +203,8 @@ const UI_KIT := preload("res://scripts/ui_kit.gd")
 var _ui_kit_instance
 const VIEW_BINDING := preload("res://scripts/view_binding.gd")
 var _view_binding_instance
+const KITCHEN_CONTROLLER := preload("res://scripts/kitchen_controller.gd")
+var _kitchen_controller
 const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
 ## Screen components are instanced from their own scenes (scenes/views/*.tscn)
@@ -1727,90 +1729,32 @@ func _enter_kitchen() -> void:
 
 
 func _available_legendary_rewards(reward_count: int) -> Array[String]:
-	var candidates: Array[String] = []
-	for card_id in DB.LEGENDARY_REWARDS:
-		if not claimed_legendary_ids.has(card_id):
-			candidates.append(card_id)
-	candidates.resize(mini(maxi(0, reward_count), candidates.size()))
-	return candidates
-
+	return _kitchen().available_legendary_rewards(reward_count)
 
 func _select_reward(card_id: String) -> void:
-	if reward_done or not reward_options.has(card_id) or claimed_legendary_ids.has(card_id):
-		return
-	_add_card_to_run(card_id)
-	claimed_legendary_ids.append(card_id)
-	reward_done = true
-	banner_text = t("kitchen.added_to_deck", {"card": t(DB.card(card_id).name_key).to_upper()})
-	banner_color = TEAL
-	_queue_juice_event({"kind": "reward", "position": reward_anchors.get(card_id, Vector2(1074, 330)), "card_id": card_id})
-	_render_kitchen()
-
+	_kitchen().select_reward(card_id)
 
 func _reveal_reward(card_id: String) -> void:
-	if reward_done or bool(reward_revealed.get(card_id, false)):
-		return
-	reward_revealed[card_id] = true
-	_queue_juice_event({"kind": "reward_reveal", "position": reward_anchors.get(card_id, Vector2(1074, 330)), "card_id": card_id})
-	_render_kitchen()
-
+	_kitchen().reveal_reward(card_id)
 
 func _reveal_all_rewards() -> void:
-	if reward_done:
-		return
-	for card_id in reward_options:
-		reward_revealed[card_id] = true
-	_queue_juice_event({"kind": "reward_reveal", "position": Vector2(1074, 330), "amount": reward_options.size()})
-	_render_kitchen()
-
+	_kitchen().reveal_all_rewards()
 
 func _skip_reward() -> void:
-	if reward_done:
-		return
-	reward_done = true
-	banner_text = t("kitchen.reward_skipped")
-	banner_color = MUTED
-	_render_kitchen()
-
+	_kitchen().skip_reward()
 
 func _cook_recipe(recipe_id: String) -> void:
-	if not _can_cook(recipe_id):
-		banner_text = t("kitchen.missing_ingredients")
-		banner_color = CRIMSON
-		_queue_juice_event({"kind": "invalid", "position": recipe_anchors.get(recipe_id, Vector2(774, 360)), "message": t("kitchen.missing_ingredients")})
-		_render_kitchen()
-		return
-	var recipe: Dictionary = DB.RECIPES[recipe_id]
-	var spent_ingredients := RULES.recipe_spend(pantry, recipe, _consume_tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
-	_add_card_to_run(recipe.card)
-	dishes_cooked += 1
-	banner_text = t("kitchen.cooked", {"dish": t(recipe.name_key).to_upper()})
-	banner_color = EMBER
-	_queue_juice_event({"kind": "cook", "recipe_id": recipe_id, "position": recipe_anchors.get(recipe_id, Vector2(774, 360)), "ingredients": spent_ingredients})
-	_render_kitchen()
-
+	_kitchen().cook_recipe(recipe_id)
 
 func _can_cook(recipe_id: String) -> bool:
-	return RULES.can_cook(pantry, DB.RECIPES[recipe_id], _tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
-
+	return _kitchen().can_cook(recipe_id)
 
 func _scaled_recipe_cost(base_cost: int) -> int:
 	return RULES.scaled_recipe_cost(base_cost, _tweak_float(&"gameplay.recipe_cost_multiplier", 1.0))
 
 
 func _continue_from_kitchen() -> void:
-	if not reward_done:
-		banner_text = t("kitchen.choose_or_skip_first")
-		banner_color = CRIMSON
-		_queue_juice_event({"kind": "invalid", "position": Vector2(1074, 555), "message": t("kitchen.choose_or_skip")})
-		_render_kitchen()
-		return
-	if battle_number == 1:
-		_show_route_selection()
-	else:
-		battle_number = 3
-		_start_battle("banquet_tyrant")
-
+	_kitchen().continue_from_kitchen()
 
 func _show_route_selection() -> void:
 	screen_name = "route"
@@ -1897,16 +1841,7 @@ func _commit_player_name(value: String) -> void:
 
 
 func _add_card_to_run(card_id: String) -> Dictionary:
-	var definition := DB.card(card_id)
-	var runtime := {
-		"id": card_id,
-		"uid": next_card_uid,
-		"servings": int(definition.get("servings", 0)),
-	}
-	next_card_uid += 1
-	run_deck.append(runtime)
-	return runtime
-
+	return _kitchen().add_card_to_run(card_id)
 
 func _make_runtime_card(card_id: String, with_uid: bool = true) -> Dictionary:
 	var definition := DB.card(card_id)
@@ -2579,6 +2514,31 @@ func _ui_kit():
 	if _ui_kit_instance.layer != screen_layer:
 		_ui_kit_instance.layer = screen_layer
 	return _ui_kit_instance
+
+
+## Kitchen action owner (scripts/kitchen_controller.gd): cooking, legendary
+## rewards and leaving the kitchen live there and mutate _run directly; this
+## only injects the presentation/flow hooks.
+func _kitchen():
+	if _kitchen_controller == null:
+		_kitchen_controller = KITCHEN_CONTROLLER.new()
+		_kitchen_controller.attach(_run, reward_revealed, {
+			"recipe_anchor": func(recipe_id: String) -> Vector2: return recipe_anchors.get(recipe_id, Vector2(774, 360)),
+			"reward_anchor": func(card_id: String) -> Vector2: return reward_anchors.get(card_id, Vector2(1074, 330)),
+			"emit_juice": Callable(self, "_queue_juice_event"),
+			"set_banner": Callable(self, "_apply_banner"),
+			"render": Callable(self, "_render_kitchen"),
+			"route_selection": Callable(self, "_show_route_selection"),
+			"start_battle": Callable(self, "_start_battle"),
+			"tweak_float": Callable(self, "_tweak_float"),
+			"consume_tweak_float": Callable(self, "_consume_tweak_float"),
+		})
+	return _kitchen_controller
+
+
+func _apply_banner(text: String, color: Color) -> void:
+	banner_text = text
+	banner_color = color
 
 
 func _view_binding():
