@@ -43,7 +43,9 @@
 - `scripts/run_save.gd`（`NaidanRunSave`）：可续玩 run 存档的纯模型（封套、版本迁移链、字段校验与清洗）。`card_game.gd` 在 `_post_render()` 里通过 `_checkpoint_run()` 写入 `user://naidan_run.json`，只在玩家可行动的稳定时刻或厨房/路线界面写；`_finish_run()` 与 `start_new_run()` 会清除它。标题界面有存档时出现「继续对决」（`TitleContinueButton`）。存档损坏/版本不符时拒绝并保留原文件，`has_resumable_run()` / `continue_run()` 不会改写它。
 - `scripts/enemy_ai.gd`（`NaidanEnemyAI`）：敌方回合规划。`begin_turn`（加法力、首召唤标记、唤醒场面、mold_monarch 的真菌回复）、`draw_card`（手牌上限、弃牌洗回）、`next_action`（返回下一步 `play` / `attack` 或 `{}`）。`card_game.gd` 的 `_run_enemy_turn` 只负责按步骤 `await`、渲染、查结束。
 - `scripts/kitchen_view.gd`（`NaidanKitchenView`）：厨房界面整块拆出的组件，`render(host)` 在宿主 `screen_layer` 上建构并写回 `recipe_anchors` / `reward_anchors` / `pantry_anchor`（果汁坐标不变）。`card_game.gd` 的 `_render_kitchen()` 只剩一行 `_kitchen_view.render(self)`。
-- 尚未做：`card_game.gd` 仍是上帝类（约 5700 行）。战斗内 HUD/手牌/场面仍是每次 `_render_battle()` 全量重建（节点复用、增量更新未做）；标题/路线/结算/教程/设置弹层仍写在 `card_game.gd` 里；组件通过 `host` 回调宿主，不是独立场景。
+- `scripts/battle_hud.gd`（`NaidanBattleHud`）：战斗顶部 HUD（对手手牌/牌库、双方英雄台、回合横幅、法力槽、被动徽章），`render_top_status(host)`；节点仍直接加在宿主 `screen_layer` 上，并写回 `enemy_hero_button/enemy_hero_anchor/player_hero_control/player_hero_anchor`。
+- `scripts/battle_field_view.gd`（`NaidanBattleFieldView`）：手牌 `render_hand(host)`、场面 `render_board_row(host, board, friendly)`、玩家牌库 `render_player_deck(host)`；写回 `card_nodes_by_uid` / `unit_nodes_by_uid` / `visual_hand_positions` / `visual_unit_rects`。
+- 尚未做：`card_game.gd` 仍约 5570 行。**每次 `_render_battle()` 仍是全量重建（节点复用 / 增量更新未做）**；`_render_battle_controls`、服务记录/暂停弹层、标题/路线/结算/教程/设置弹层仍在 `card_game.gd`；组件通过 `host` 回调宿主，不是独立场景。
 
 ## 背景资料
 

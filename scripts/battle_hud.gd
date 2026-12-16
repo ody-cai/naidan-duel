@@ -1,0 +1,181 @@
+class_name NaidanBattleHud
+extends RefCounted
+
+## Battle top HUD component: opponent hand/deck, both hero stations, the turn
+## banner, the mana racks and the passive medallion. Builds nodes directly on
+## the host's `screen_layer` (node names and parenting are what battle_layout
+## tests and juice anchors rely on) and writes the hero anchors back to the
+## host. Layout helpers and battle state stay on the host passed to
+## `render_top_status()`.
+
+const DB := preload("res://scripts/card_database.gd")
+const L10N := preload("res://scripts/localization.gd")
+const MAX_HAND := 8
+const COPPER := Color("#C36D32")
+const EMBER := Color("#F3A33C")
+const CREAM := Color("#F7E9C8")
+const TEAL := Color("#55C6A9")
+const CRIMSON := Color("#D95757")
+const MUTED := Color("#BBAF9A")
+const HUD_DETAIL_BG := Color(0.02, 0.01, 0.03, 0.86)
+const DECK_CARD_OVERSCAN_RECT := Rect2(23.8, 9.5, 73.4, 124.0)
+const OPPONENT_HAND_CARD_SIZE := Vector2(44.0, 66.0)
+const OPPONENT_HAND_ARC_RISE := 5.0
+const HERO_PORTRAIT_RECT := Rect2(86, 24, 84, 68)
+const HERO_NEUTRAL_COVER_LEFT_RECT := Rect2(56, 67, 45, 50)
+const HERO_NEUTRAL_COVER_RIGHT_RECT := Rect2(156, 67, 45, 50)
+const PASSIVE_PORTRAIT_BACKDROP_RECT := Rect2(16, 15, 38, 40)
+
+var host: Object
+
+
+func render_top_status(host_object: Object) -> void:
+	host = host_object
+	_render_opponent_hand()
+
+	var opponent_station_rect: Rect2 = host._target_battle_zone(&"opponent_station")
+	var hero_legal: bool = not host.pending_action.is_empty() and host._first_guard_index(host.enemy_board) < 0 and (host.pending_action.get("kind") == "attack" or host.pending_action.get("effect") == "target_enemy_damage")
+	var enemy_station: Button = host._button("", host._on_enemy_hero_pressed, EMBER if hero_legal else CRIMSON)
+	enemy_station.name = "EnemyHeroStation"
+	enemy_station.clip_contents = true
+	enemy_station.z_index = 6
+	enemy_station.set_meta("juice_kind", "hero")
+	enemy_station.set_meta("hero_side", "enemy")
+	enemy_station.set_meta("legal_target", hero_legal)
+	host._make_button_chromeless(enemy_station)
+	host._place(enemy_station, opponent_station_rect)
+	_add_hero_station_contents(enemy_station, DB.art(DB.encounter(host.current_encounter_id).portrait), host.enemy_name, host.enemy_health, host.enemy_max_health, host.enemy_armor, CRIMSON, true)
+	host.enemy_hero_button = enemy_station
+	host.enemy_hero_anchor = host._control_rect_in_layer(enemy_station, host.screen_layer).get_center()
+
+	var passive_rect: Rect2 = host._target_battle_zone(&"passive")
+	var passive_button: Button = host._button("", host._noop, COPPER)
+	passive_button.name = "EnemyPassiveButton"
+	passive_button.tooltip_text = host.t("battle.enemy_skill", {"skill": host.enemy_passive})
+	passive_button.set_meta("cursor_mode", "inspect")
+	host._make_button_chromeless(passive_button)
+	host._place(passive_button, passive_rect)
+	host._place_portrait_backdrop(passive_button, PASSIVE_PORTRAIT_BACKDROP_RECT, "PassivePortraitBackdrop")
+	host._place_on(passive_button, host._texture(DB.art("hud_passive_medallion_frame")), Rect2(Vector2.ZERO, passive_rect.size))
+	host._place_on(passive_button, host._texture(DB.art("juice_encounter_seal")), Rect2(18, 17, 34, 34))
+
+	var turn_rect: Rect2 = host._target_battle_zone(&"banner")
+	var turn_marker := Control.new()
+	turn_marker.name = "TurnMarker"
+	turn_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	turn_marker.z_index = 14
+	host._place(turn_marker, turn_rect)
+	host._place_on(turn_marker, host._texture(DB.art("hud_turn_marker")), Rect2(Vector2.ZERO, turn_rect.size))
+	var turn_plate: Panel = host._hud_readability_plate_on(turn_marker, Rect2(29, 2, turn_rect.size.x - 58, 28), host.banner_color, "TurnBannerPlate", 9)
+	var banner_mana: Dictionary = host._banner_mana_context()
+	if banner_mana.is_empty():
+		host._set_font(host._place_hud_label_on(turn_plate, host.banner_text, 13, 10, host.banner_color, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	else:
+		host._place_mana_readout_on(turn_plate, String(banner_mana.get("value", "")), 12, host.banner_color, 16.0, host.banner_text, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerManaReadout")
+
+	var player_station_rect: Rect2 = host._target_battle_zone(&"player_station")
+	var player_status_panel := Control.new()
+	player_status_panel.name = "PlayerStatusPanel"
+	player_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	player_status_panel.clip_contents = true
+	player_status_panel.z_index = 12
+	host._place(player_status_panel, player_station_rect)
+	_add_hero_station_contents(player_status_panel, DB.art("chef_sama"), host.t("player.chef_sama"), host.player_health, host.player_max_health, host.player_armor, TEAL, false)
+	host.player_hero_control = player_status_panel
+	host.player_hero_anchor = host._control_rect_in_layer(player_status_panel, host.screen_layer).get_center()
+
+	var opponent_mana_rect: Rect2 = host._target_battle_zone(&"opponent_mana")
+	var enemy_mana_pool := Control.new()
+	enemy_mana_pool.name = "EnemyManaPool"
+	enemy_mana_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enemy_mana_pool.clip_contents = true
+	host._place(enemy_mana_pool, opponent_mana_rect)
+	var enemy_mana_rack: TextureRect = host._texture(DB.art("hud_mana_rack_frame"))
+	enemy_mana_rack.name = "EnemyManaRackFrame"
+	host._place_on(enemy_mana_pool, enemy_mana_rack, Rect2(Vector2.ZERO, opponent_mana_rect.size))
+	var enemy_mana_crystal: TextureRect = host._texture(DB.art("juice_mana_burner"))
+	enemy_mana_crystal.name = "EnemyManaCrystal"
+	host._place_on(enemy_mana_pool, enemy_mana_crystal, Rect2(14, 19, 34, 34))
+	var enemy_mana_readout: Panel = host._hud_readability_plate_on(enemy_mana_pool, Rect2(28, 25, 106, 30), CRIMSON, "EnemyManaReadoutPlate", 9)
+	enemy_mana_readout.add_theme_stylebox_override("panel", host._style(Color(HUD_DETAIL_BG, 1.0), Color(CRIMSON, 0.58), 1, 9))
+	host._set_font(host._place_hud_label_on(enemy_mana_readout, host.t("battle.enemy_mana", {"current": host.enemy_mana, "maximum": host.enemy_max_mana}), 15, 9, CREAM, Rect2(0, 3, enemy_mana_readout.size.x, 24), "EnemyManaValue", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	var enemy_pip_count := maxi(1, host.enemy_max_mana)
+	var enemy_pip_diameter := 8.0
+	var enemy_pip_width := enemy_pip_count * enemy_pip_diameter + maxi(0, enemy_pip_count - 1) * 4.0
+	var enemy_pip_y := enemy_mana_readout.position.y + enemy_mana_readout.size.y + 4.0
+	host._render_resource_pips_on(enemy_mana_pool, Vector2((opponent_mana_rect.size.x - enemy_pip_width) * 0.5, enemy_pip_y), host.enemy_mana, enemy_pip_count, CRIMSON, enemy_pip_diameter)
+	_render_opponent_deck()
+
+
+func _render_opponent_deck() -> void:
+	var deck_rect: Rect2 = host._target_battle_zone(&"opponent_deck")
+	var display := Control.new()
+	display.name = "EnemyDeckDisplay"
+	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	display.set_meta("deck_count", host.enemy_deck.size())
+	display.set_meta("deck_stack_rect", Rect2(deck_rect.position + DECK_CARD_OVERSCAN_RECT.position, DECK_CARD_OVERSCAN_RECT.size))
+	host._place(display, deck_rect)
+	var cradle: TextureRect = host._texture(DB.art("hud_deck_cradle"))
+	cradle.name = "EnemyDeckCradle"
+	host._place_on(display, cradle, Rect2(Vector2.ZERO, deck_rect.size))
+	if not host.enemy_deck.is_empty():
+		host._place_deck_face_cover(display, Vector2.ZERO, "EnemyDeck")
+	host._place_on(display, host._set_font(host._display_label(str(host.enemy_deck.size()), L10N.NUMBER_FONT_RESOURCE, 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE), Rect2(49, 92, 32, 20))
+
+
+func _add_hero_station_contents(parent: Control, portrait_texture: Texture2D, display_name: String, health: int, maximum_health: int, armor: int, accent: Color, portrait_button := false) -> void:
+	var hero_frame: TextureRect = host._texture(DB.art("hud_hero_station_frame"))
+	hero_frame.name = "HeroStationFrame"
+	host._place_on(parent, hero_frame, Rect2(Vector2.ZERO, parent.size))
+	host._place_hero_portrait_backdrop(parent)
+	host._place_hero_neutral_covers(parent)
+	var portrait: TextureRect = host._texture(portrait_texture, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	portrait.name = "HeroPortrait"
+	host._place_on(parent, portrait, HERO_PORTRAIT_RECT)
+	# The black shield inlays carry the stat glyph of the plate beneath them (Health left, Armor right).
+	for inlay: Array in [[HERO_NEUTRAL_COVER_LEFT_RECT, "icon_shield", "HeroHealthGlyph"], [HERO_NEUTRAL_COVER_RIGHT_RECT, "juice_armor_pan", "HeroArmorGlyph"]]:
+		var inlay_rect: Rect2 = inlay[0]
+		var glyph: TextureRect = host._texture(DB.art(inlay[1]))
+		glyph.name = inlay[2]
+		host._place_on(parent, glyph, Rect2(inlay_rect.position.x + inlay_rect.size.x * 0.5 - 12.0, inlay_rect.position.y + 1.0, 24, 24))
+
+	var name_plate: Panel = host._hud_readability_plate_on(parent, Rect2(40, 0, 176, 24), accent, "HeroNamePlate", 9)
+	host._set_font(host._place_hud_label_on(name_plate, display_name, 14, 10, CREAM, Rect2(7, 1, 162, 22), "HeroNameLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NAME_FONT_RESOURCE)
+
+	var health_plate: Panel = host._hud_readability_plate_on(parent, Rect2(8, 92, 112, 28), accent, "HeroHealthPlate", 10)
+	host._set_font(host._place_hud_label_on(health_plate, host.t("battle.health", {"current": health, "maximum": maximum_health}), 15, 10, accent.lightened(0.14), Rect2(6, 2, 100, 24), "HeroHealthLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+
+	var armor_plate: Panel = host._hud_readability_plate_on(parent, Rect2(136, 92, 112, 28), MUTED, "HeroArmorPlate", 10)
+	host._set_font(host._place_hud_label_on(armor_plate, host.t("battle.armor", {"armor": armor}), 14, 9, CREAM, Rect2(6, 2, 100, 24), "HeroArmorLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	if portrait_button:
+		parent.tooltip_text = "%s · %s · %s" % [display_name, host.t("battle.health", {"current": health, "maximum": maximum_health}), host.t("battle.armor", {"armor": armor})]
+
+
+func _render_opponent_hand() -> void:
+	if host.enemy_hand.is_empty():
+		return
+	var hand_rect: Rect2 = host._target_battle_zone(&"opponent_hand")
+	var hand_display := Control.new()
+	hand_display.name = "OpponentHandDisplay"
+	hand_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_display.z_index = 5
+	hand_display.set_meta("hand_count", host.enemy_hand.size())
+	hand_display.set_meta("concealed", true)
+	host._place(hand_display, hand_rect)
+	var visible_cards := mini(host.enemy_hand.size(), MAX_HAND)
+	var card_width := OPPONENT_HAND_CARD_SIZE.x
+	var card_height := OPPONENT_HAND_CARD_SIZE.y
+	var overlap := 24.0
+	var total_width := card_width + maxf(0.0, visible_cards - 1) * overlap if visible_cards > 0 else 0.0
+	var start_x := (hand_rect.size.x - total_width) * 0.5
+	for index in range(visible_cards):
+		var normalized := 0.0 if visible_cards <= 1 else (float(index) / float(visible_cards - 1)) * 2.0 - 1.0
+		var card_back: TextureRect = host._texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		card_back.name = "ConcealedCardBack%d" % index
+		card_back.set_meta("concealed", true)
+		card_back.rotation = normalized * 0.12
+		card_back.pivot_offset = Vector2(card_width * 0.5, card_height)
+		card_back.z_index = index
+		var card_y := -card_height * 0.5 - absf(normalized) * OPPONENT_HAND_ARC_RISE
+		host._place_on(hand_display, card_back, Rect2(start_x + index * overlap, card_y, card_width, card_height))
+	host._place_on(hand_display, host._label(str(host.enemy_hand.size()), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(hand_rect.size.x * 0.5 - 18, hand_rect.size.y - 18, 36, 16))

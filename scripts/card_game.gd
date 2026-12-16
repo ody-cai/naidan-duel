@@ -203,6 +203,10 @@ const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
 const KITCHEN_VIEW := preload("res://scripts/kitchen_view.gd")
 var _kitchen_view := KITCHEN_VIEW.new()
+const BATTLE_HUD := preload("res://scripts/battle_hud.gd")
+var _battle_hud := BATTLE_HUD.new()
+const FIELD_VIEW := preload("res://scripts/battle_field_view.gd")
+var _field_view := FIELD_VIEW.new()
 
 
 ## Battle resolution (effects, combat, harvest, draw) lives in
@@ -4118,97 +4122,7 @@ func _add_battle_lights() -> void:
 
 
 func _render_top_status() -> void:
-	_render_opponent_hand()
-
-	var opponent_station_rect := _target_battle_zone(&"opponent_station")
-	var hero_legal: bool = not pending_action.is_empty() and _first_guard_index(enemy_board) < 0 and (pending_action.get("kind") == "attack" or pending_action.get("effect") == "target_enemy_damage")
-	var enemy_station := _button("", _on_enemy_hero_pressed, EMBER if hero_legal else CRIMSON)
-	enemy_station.name = "EnemyHeroStation"
-	enemy_station.clip_contents = true
-	enemy_station.z_index = 6
-	enemy_station.set_meta("juice_kind", "hero")
-	enemy_station.set_meta("hero_side", "enemy")
-	enemy_station.set_meta("legal_target", hero_legal)
-	_make_button_chromeless(enemy_station)
-	_place(enemy_station, opponent_station_rect)
-	_add_hero_station_contents(enemy_station, DB.art(DB.encounter(current_encounter_id).portrait), enemy_name, enemy_health, enemy_max_health, enemy_armor, CRIMSON, true)
-	enemy_hero_button = enemy_station
-	enemy_hero_anchor = _control_rect_in_layer(enemy_station, screen_layer).get_center()
-
-	var passive_rect := _target_battle_zone(&"passive")
-	var passive_button := _button("", _noop, COPPER)
-	passive_button.name = "EnemyPassiveButton"
-	passive_button.tooltip_text = t("battle.enemy_skill", {"skill": enemy_passive})
-	passive_button.set_meta("cursor_mode", "inspect")
-	_make_button_chromeless(passive_button)
-	_place(passive_button, passive_rect)
-	_place_portrait_backdrop(passive_button, PASSIVE_PORTRAIT_BACKDROP_RECT, "PassivePortraitBackdrop")
-	_place_on(passive_button, _texture(DB.art("hud_passive_medallion_frame")), Rect2(Vector2.ZERO, passive_rect.size))
-	_place_on(passive_button, _texture(DB.art("juice_encounter_seal")), Rect2(18, 17, 34, 34))
-
-	var turn_rect := _target_battle_zone(&"banner")
-	var turn_marker := Control.new()
-	turn_marker.name = "TurnMarker"
-	turn_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	turn_marker.z_index = 14
-	_place(turn_marker, turn_rect)
-	_place_on(turn_marker, _texture(DB.art("hud_turn_marker")), Rect2(Vector2.ZERO, turn_rect.size))
-	var turn_plate := _hud_readability_plate_on(turn_marker, Rect2(29, 2, turn_rect.size.x - 58, 28), banner_color, "TurnBannerPlate", 9)
-	var banner_mana := _banner_mana_context()
-	if banner_mana.is_empty():
-		_set_font(_place_hud_label_on(turn_plate, banner_text, 13, 10, banner_color, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
-	else:
-		_place_mana_readout_on(turn_plate, String(banner_mana.get("value", "")), 12, banner_color, 16.0, banner_text, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerManaReadout")
-
-	var player_station_rect := _target_battle_zone(&"player_station")
-	var player_status_panel := Control.new()
-	player_status_panel.name = "PlayerStatusPanel"
-	player_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	player_status_panel.clip_contents = true
-	player_status_panel.z_index = 12
-	_place(player_status_panel, player_station_rect)
-	_add_hero_station_contents(player_status_panel, DB.art("chef_sama"), t("player.chef_sama"), player_health, player_max_health, player_armor, TEAL, false)
-	player_hero_control = player_status_panel
-	player_hero_anchor = _control_rect_in_layer(player_status_panel, screen_layer).get_center()
-
-	var opponent_mana_rect := _target_battle_zone(&"opponent_mana")
-	var enemy_mana_pool := Control.new()
-	enemy_mana_pool.name = "EnemyManaPool"
-	enemy_mana_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_mana_pool.clip_contents = true
-	_place(enemy_mana_pool, opponent_mana_rect)
-	var enemy_mana_rack := _texture(DB.art("hud_mana_rack_frame"))
-	enemy_mana_rack.name = "EnemyManaRackFrame"
-	_place_on(enemy_mana_pool, enemy_mana_rack, Rect2(Vector2.ZERO, opponent_mana_rect.size))
-	var enemy_mana_crystal := _texture(DB.art("juice_mana_burner"))
-	enemy_mana_crystal.name = "EnemyManaCrystal"
-	_place_on(enemy_mana_pool, enemy_mana_crystal, Rect2(14, 19, 34, 34))
-	var enemy_mana_readout := _hud_readability_plate_on(enemy_mana_pool, Rect2(28, 25, 106, 30), CRIMSON, "EnemyManaReadoutPlate", 9)
-	enemy_mana_readout.add_theme_stylebox_override("panel", _style(Color(HUD_DETAIL_BG, 1.0), Color(CRIMSON, 0.58), 1, 9))
-	_set_font(_place_hud_label_on(enemy_mana_readout, t("battle.enemy_mana", {"current": enemy_mana, "maximum": enemy_max_mana}), 15, 9, CREAM, Rect2(0, 3, enemy_mana_readout.size.x, 24), "EnemyManaValue", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
-	var enemy_pip_count := maxi(1, enemy_max_mana)
-	var enemy_pip_diameter := 8.0
-	var enemy_pip_width := enemy_pip_count * enemy_pip_diameter + maxi(0, enemy_pip_count - 1) * 4.0
-	var enemy_pip_y := enemy_mana_readout.position.y + enemy_mana_readout.size.y + 4.0
-	_render_resource_pips_on(enemy_mana_pool, Vector2((opponent_mana_rect.size.x - enemy_pip_width) * 0.5, enemy_pip_y), enemy_mana, enemy_pip_count, CRIMSON, enemy_pip_diameter)
-	_render_opponent_deck()
-
-
-func _render_opponent_deck() -> void:
-	var deck_rect := _target_battle_zone(&"opponent_deck")
-	var display := Control.new()
-	display.name = "EnemyDeckDisplay"
-	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	display.set_meta("deck_count", enemy_deck.size())
-	display.set_meta("deck_stack_rect", Rect2(deck_rect.position + DECK_CARD_OVERSCAN_RECT.position, DECK_CARD_OVERSCAN_RECT.size))
-	_place(display, deck_rect)
-	var cradle := _texture(DB.art("hud_deck_cradle"))
-	cradle.name = "EnemyDeckCradle"
-	_place_on(display, cradle, Rect2(Vector2.ZERO, deck_rect.size))
-	if not enemy_deck.is_empty():
-		_place_deck_face_cover(display, Vector2.ZERO, "EnemyDeck")
-	_place_on(display, _set_font(_display_label(str(enemy_deck.size()), L10N.NUMBER_FONT_RESOURCE, 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE), Rect2(49, 92, 32, 20))
-
+	_battle_hud.render_top_status(self)
 
 func _place_deck_face_cover(parent: Control, deck_origin: Vector2, name_prefix: String) -> TextureRect:
 	var clip := Control.new()
@@ -4225,34 +4139,6 @@ func _place_deck_face_cover(parent: Control, deck_origin: Vector2, name_prefix: 
 	card_back.name = "%sCardBack" % name_prefix
 	_place_on(clip, card_back, Rect2(DECK_CARD_OVERSCAN_RECT.position - DECK_FACE_CLIP_RECT.position, DECK_CARD_OVERSCAN_RECT.size))
 	return card_back
-
-
-func _add_hero_station_contents(parent: Control, portrait_texture: Texture2D, display_name: String, health: int, maximum_health: int, armor: int, accent: Color, portrait_button := false) -> void:
-	var hero_frame := _texture(DB.art("hud_hero_station_frame"))
-	hero_frame.name = "HeroStationFrame"
-	_place_on(parent, hero_frame, Rect2(Vector2.ZERO, parent.size))
-	_place_hero_portrait_backdrop(parent)
-	_place_hero_neutral_covers(parent)
-	var portrait := _texture(portrait_texture, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
-	portrait.name = "HeroPortrait"
-	_place_on(parent, portrait, HERO_PORTRAIT_RECT)
-	# The black shield inlays carry the stat glyph of the plate beneath them (Health left, Armor right).
-	for inlay: Array in [[HERO_NEUTRAL_COVER_LEFT_RECT, "icon_shield", "HeroHealthGlyph"], [HERO_NEUTRAL_COVER_RIGHT_RECT, "juice_armor_pan", "HeroArmorGlyph"]]:
-		var inlay_rect: Rect2 = inlay[0]
-		var glyph := _texture(DB.art(inlay[1]))
-		glyph.name = inlay[2]
-		_place_on(parent, glyph, Rect2(inlay_rect.position.x + inlay_rect.size.x * 0.5 - 12.0, inlay_rect.position.y + 1.0, 24, 24))
-
-	var name_plate := _hud_readability_plate_on(parent, Rect2(40, 0, 176, 24), accent, "HeroNamePlate", 9)
-	_set_font(_place_hud_label_on(name_plate, display_name, 14, 10, CREAM, Rect2(7, 1, 162, 22), "HeroNameLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NAME_FONT_RESOURCE)
-
-	var health_plate := _hud_readability_plate_on(parent, Rect2(8, 92, 112, 28), accent, "HeroHealthPlate", 10)
-	_set_font(_place_hud_label_on(health_plate, t("battle.health", {"current": health, "maximum": maximum_health}), 15, 10, accent.lightened(0.14), Rect2(6, 2, 100, 24), "HeroHealthLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
-
-	var armor_plate := _hud_readability_plate_on(parent, Rect2(136, 92, 112, 28), MUTED, "HeroArmorPlate", 10)
-	_set_font(_place_hud_label_on(armor_plate, t("battle.armor", {"armor": armor}), 14, 9, CREAM, Rect2(6, 2, 100, 24), "HeroArmorLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
-	if portrait_button:
-		parent.tooltip_text = "%s · %s · %s" % [display_name, t("battle.health", {"current": health, "maximum": maximum_health}), t("battle.armor", {"armor": armor})]
 
 
 func _place_hero_portrait_backdrop(parent: Control) -> Panel:
@@ -4298,36 +4184,6 @@ func _place_portrait_backdrop(parent: Control, rect: Rect2, node_name: String) -
 	return backdrop
 
 
-func _render_opponent_hand() -> void:
-	if enemy_hand.is_empty():
-		return
-	var hand_rect := _target_battle_zone(&"opponent_hand")
-	var hand_display := Control.new()
-	hand_display.name = "OpponentHandDisplay"
-	hand_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand_display.z_index = 5
-	hand_display.set_meta("hand_count", enemy_hand.size())
-	hand_display.set_meta("concealed", true)
-	_place(hand_display, hand_rect)
-	var visible_cards := mini(enemy_hand.size(), MAX_HAND)
-	var card_width := OPPONENT_HAND_CARD_SIZE.x
-	var card_height := OPPONENT_HAND_CARD_SIZE.y
-	var overlap := 24.0
-	var total_width := card_width + maxf(0.0, visible_cards - 1) * overlap if visible_cards > 0 else 0.0
-	var start_x := (hand_rect.size.x - total_width) * 0.5
-	for index in range(visible_cards):
-		var normalized := 0.0 if visible_cards <= 1 else (float(index) / float(visible_cards - 1)) * 2.0 - 1.0
-		var card_back := _texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-		card_back.name = "ConcealedCardBack%d" % index
-		card_back.set_meta("concealed", true)
-		card_back.rotation = normalized * 0.12
-		card_back.pivot_offset = Vector2(card_width * 0.5, card_height)
-		card_back.z_index = index
-		var card_y := -card_height * 0.5 - absf(normalized) * OPPONENT_HAND_ARC_RISE
-		_place_on(hand_display, card_back, Rect2(start_x + index * overlap, card_y, card_width, card_height))
-	_place_on(hand_display, _label(str(enemy_hand.size()), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(hand_rect.size.x * 0.5 - 18, hand_rect.size.y - 18, 36, 16))
-
-
 func _make_button_chromeless(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -4368,28 +4224,7 @@ func _banner_mana_context() -> Dictionary:
 
 
 func _render_board_row(board: Array[Dictionary], friendly: bool) -> void:
-	var slot_count := maxi(_tweak_int(&"gameplay.max_board_slots", MAX_BOARD), board.size())
-	var slot_rects := _board_slot_rects(friendly, slot_count)
-	for slot in range(slot_count):
-		if slot < board.size():
-			var unit: Dictionary = board[slot]
-			var legal_target: bool = _is_legal_unit_target(slot, friendly)
-			var selected: bool = friendly and pending_action.get("kind") == "attack" and pending_action.get("board_index") == slot
-			var accent: Color = TEAL if friendly else CRIMSON
-			if legal_target:
-				var prediction := _prediction_kind(unit, friendly)
-				accent = TEAL if prediction == "precise" else CRIMSON if prediction == "overkill" else EMBER
-			if selected:
-				accent = Color.WHITE
-			var target_rect: Rect2 = slot_rects[slot]
-			var button: Button = _unit_button(unit, friendly, slot, accent, target_rect.size.x)
-			_place(button, target_rect)
-			var uid := int(unit.get("uid", -1))
-			if uid >= 0:
-				unit_nodes_by_uid[uid] = button
-				visual_unit_rects[uid] = target_rect
-				_animate_reflow(button, prior_unit_rects.get(uid, Rect2()), target_rect, _target_battle_zone(&"opponent_station" if not friendly else "player_station").get_center())
-
+	_field_view.render_board_row(self, board, friendly)
 
 func _board_slot_rects(friendly: bool, slot_count: int) -> Array[Rect2]:
 	var result: Array[Rect2] = []
@@ -4546,38 +4381,7 @@ func _prediction_kind(unit: Dictionary, friendly: bool) -> String:
 
 
 func _render_hand() -> void:
-	var hand_rects := _hand_layout_rects(player_hand.size())
-	var tutorial_stabilizes_hand := String(_tutorial_current_step().get("id", "")) == "play_precise_chop"
-	for index in range(player_hand.size()):
-		var runtime_card := player_hand[index]
-		var target_rect: Rect2 = hand_rects[index]
-		var card_width := target_rect.size.x
-		var card_height := target_rect.size.y
-		var card_button := _card_button(runtime_card, index, card_width, card_height, not _has_pending_spell())
-		var normalized := 0.0 if player_hand.size() <= 1 else (float(index) / float(player_hand.size() - 1)) * 2.0 - 1.0
-		var rest_rotation := normalized * (0.075 if player_hand.size() <= 7 else 0.045) if motion_mode == JUICE_PROFILES.MOTION_FULL else 0.0
-		_place(card_button, target_rect)
-		card_button.z_index = index
-		card_button.rotation = rest_rotation
-		card_button.set_meta("juice_rest_rotation", rest_rotation)
-		var uid := int(runtime_card.uid)
-		card_nodes_by_uid[uid] = card_button
-		visual_hand_positions[uid] = target_rect
-		# Overlapped cards keep their name inside the strip that stays visible beside the next card.
-		var visible_width := card_width
-		if index + 1 < player_hand.size():
-			var next_gap: float = (hand_rects[index + 1] as Rect2).position.x - target_rect.position.x
-			if next_gap > 0.0 and next_gap < card_width:
-				visible_width = next_gap
-		card_button.set_meta("visible_strip", visible_width)
-		_apply_card_name_layout(card_button, true)
-		if pending_draw_reveals.has(uid):
-			_add_draw_card_cover(card_button, card_width, 164.0)
-			card_button.visible = false
-			card_button.disabled = true
-		elif not tutorial_stabilizes_hand:
-			_animate_reflow(card_button, prior_hand_positions.get(uid, Rect2()), target_rect, _target_battle_zone(&"player_deck").get_center())
-
+	_field_view.render_hand(self)
 
 func _hand_layout_rects(card_count: int) -> Array[Rect2]:
 	var result: Array[Rect2] = []
@@ -4629,40 +4433,7 @@ func _packed_card_x(area: Rect2, index: int, count: int, card_width: float) -> f
 
 
 func _render_player_deck() -> void:
-	var deck_rect := _target_battle_zone(&"player_deck")
-	var display := Control.new()
-	display.name = "PlayerDeckDisplay"
-	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	display.set_meta("deck_count", player_deck.size())
-	var card_rect := Rect2(deck_rect.position + DECK_CARD_OVERSCAN_RECT.position, DECK_CARD_OVERSCAN_RECT.size)
-	display.set_meta("deck_stack_rect", card_rect)
-	_place(display, Rect2(0, 0, 1280, 720))
-	_heading(display, t("battle.your_deck"), 12, CREAM, Rect2(deck_rect.position + Vector2(0, -22), Vector2(deck_rect.size.x, 20)), HORIZONTAL_ALIGNMENT_CENTER)
-	if player_deck.is_empty():
-		var empty_label := _label(t("battle.empty_deck"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-		empty_label.name = "EmptyDeckSlot"
-		_place_on(display, empty_label, Rect2(deck_rect.position + DECK_CRADLE_APERTURE_RECT.position, DECK_CRADLE_APERTURE_RECT.size))
-	else:
-		var visible_layers := mini(4, player_deck.size())
-		for layer in range(visible_layers - 1, 0, -1):
-			var card_back := _texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
-			card_back.name = "DeckCardBack%d" % layer
-			card_back.modulate = Color(0.78, 0.72, 0.72, 1.0) if layer > 0 else Color.WHITE
-			var layer_rect := Rect2(card_rect.position + PLAYER_DECK_LAYER_OFFSET * layer, card_rect.size)
-			_place_on(display, card_back, layer_rect)
-	var cradle := _texture(DB.art("hud_deck_cradle"))
-	cradle.name = "PlayerDeckCradle"
-	_place_on(display, cradle, deck_rect)
-	if not player_deck.is_empty():
-		_place_deck_face_cover(display, deck_rect.position, "Deck")
-
-	var count_badge := Panel.new()
-	count_badge.name = "DeckCountBadge"
-	count_badge.add_theme_stylebox_override("panel", _style(Color("#F2100A18"), TEAL if not player_deck.is_empty() else MUTED, 2, 18))
-	var count_rect := Rect2(deck_rect.position + Vector2(48, 116), Vector2(34, 26))
-	_place_on(display, count_badge, count_rect)
-	_place_on(display, _display_label(str(player_deck.size()), L10N.NUMBER_FONT_RESOURCE, 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), count_rect)
-
+	_field_view.render_player_deck(self)
 
 func _add_draw_card_cover(card_button: Button, width: float, height: float) -> void:
 	var cover := Control.new()
