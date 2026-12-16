@@ -6,7 +6,7 @@
 
 ## 主题定义
 
-“奶蛋”在这里指近期网络梗语境里的软萌、圆润、拟态蛋形角色；主题应该轻松、夸张、可爱，加入网络梗式短句与“奶油/蛋壳/梗点”等表达，但不能变成奶蛙或厨房奇幻题材。视觉形象采用原创角色，不声称是官方授权素材。已生成图标 `assets/share/favicon.png` 与标题场景图 `assets/share/title-background.png`；卡牌及敌人插画仍待继续替换。
+“奶蛋”在这里指近期网络梗语境里的软萌、圆润、拟态蛋形角色；主题应该轻松、夸张、可爱，加入网络梗式短句与“奶油/蛋壳/梗点”等表达，但不能变成奶蛙或厨房奇幻题材。视觉形象采用原创角色，不声称是官方授权素材。已生成图标 `assets/share/favicon.png` 与标题场景图 `assets/share/title-background.png`；24 张卡牌与 4 张首领立绘已替换为原创奶蛋主题插画（玩家卡暖米色背景、敌方卡与首领冷灰紫/深紫红背景），原始生成图与总览在 `.workbuddy/artgen/`（不入库）。
 
 ## 先读这些源文件
 
@@ -24,6 +24,20 @@
 ## 验证
 
 先运行 `npm run check`；通过后再用 `npm run preview:build` 验证当前托管预览构建。项目模板里的检查应复用，不要建立新测试框架。当前模板的 Web 构建配置输出目录是 `site`，构建命令是 `true`；不要改成普通 Vite/React 项目或把 `dist/` 当托管发布目录。
+
+不依赖 Manus 运行时、直接跑在 Godot 4.7.2 上的验证方式（`GODOT` 为 Godot 可执行文件路径）：
+
+- 规则与数据校验：`"$GODOT" --headless --path . -s test/content_validation_test.gd`（或 `npm run validate:content`，需 Godot 在 PATH）。改卡牌、配方、文案、插画后先跑这个。
+- 规则数学单测：`"$GODOT" --headless --path . -s test/battle_rules_test.gd`
+- 存档续玩：`"$GODOT" --headless --path . -s test/run_save_test.gd`
+- 其余场景测试在 `test/*_test.gd`，逐个用 `-s` 运行。**输出重定向到文件再读**：本机环境里 Godot 的 stdout 接管道会挂住。
+- `leaderboard_client_test.gd` 需要访问排行榜服务地址，离线环境会一直等，跳过。
+
+## 2026-12 结构改动
+
+- `scripts/battle_rules.gd`（`EmberpanBattleRules`）：纯函数规则库与 `CARD_EFFECTS` 效果注册表。`card_game.gd` 的护甲/治疗/伤害/召唤构造/守卫/敌方选目标/抽牌疲劳/配方消耗/菜肴份数都走这里。**新增卡牌效果** = 在 `CARD_EFFECTS` 加一行 + 在 `card_game.gd` 对应分发函数加分支，`content_validation_test.gd` 会检查两边是否对上。
+- `scripts/run_save.gd`（`NaidanRunSave`）：可续玩 run 存档的纯模型（封套、版本迁移链、字段校验与清洗）。`card_game.gd` 在 `_post_render()` 里通过 `_checkpoint_run()` 写入 `user://naidan_run.json`，只在玩家可行动的稳定时刻或厨房/路线界面写；`_finish_run()` 与 `start_new_run()` 会清除它。标题界面有存档时出现「继续对决」（`TitleContinueButton`）。存档损坏/版本不符时拒绝并保留原文件，`has_resumable_run()` / `continue_run()` 不会改写它。
+- 规则执行仍写在 `card_game.gd` 的 `_resolve_nontarget_card` / `_resolve_targeted_spell` / `_resolve_on_play` 里（`_render_battle` 每次全量重建 UI），尚未拆成独立的 `BattleState` / `CardEffectResolver` 类；`card_game.gd` 仍是上帝类。
 
 ## 背景资料
 

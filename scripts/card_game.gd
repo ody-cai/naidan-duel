@@ -22,6 +22,12 @@ const TAVERN := preload("res://scripts/tavern_ui.gd")
 const WEB_SAFE_AREA := preload("res://scripts/web_safe_area.gd")
 const SAVE_PATH := "user://emberpan_card_stats.json"
 const SAVE_SCHEMA_VERSION := 1
+const RUN_SAVE := preload("res://scripts/run_save.gd")
+const RUN_SAVE_PATH := "user://naidan_run.json"
+## Resumable-run save path; overridable so tests never touch the player's file.
+var run_save_path := RUN_SAVE_PATH
+## Tests opt in explicitly: headless runs must not write into user://.
+var allow_run_save_in_headless := false
 const MAX_BOARD := 4
 const MAX_HAND := 8
 const MAX_MANA := 8
@@ -994,6 +1000,7 @@ func start_new_run(seed_value: int = -1) -> void:
 		rng.randomize()
 	battle_generation += 1
 	run_active = true
+	_clear_saved_run()
 	run_deck.clear()
 	claimed_legendary_ids.clear()
 	next_card_uid = 1
@@ -2052,6 +2059,7 @@ func _finish_run(victory: bool) -> void:
 	opening_deal_generation += 1
 	opening_hand_in_progress = false
 	_leave_pause_state()
+	_clear_saved_run()
 	screen_name = "end"
 	input_locked = false
 	is_player_turn = false
@@ -2310,6 +2318,7 @@ func _post_render() -> void:
 	call_deferred("_refresh_target_line")
 	call_deferred("_pulse_legal_targets")
 	call_deferred("_flush_juice_events")
+	_checkpoint_run()
 
 
 func _refresh_target_line() -> void:
@@ -3761,6 +3770,17 @@ func _render_title() -> void:
 		_place(plate, Rect2(427 + plate_index * 222, 612, 204, 48))
 		_fit_plaque_text(plate, 16, 11, 26.0)
 
+	# A suspended run adds a wide plate above the two small ones; without a
+	# valid save the title screen is unchanged.
+	var continue_button: Button = null
+	if has_resumable_run():
+		continue_button = _button(t("title.continue"), continue_run, EMBER)
+		continue_button.name = "TitleContinueButton"
+		_plaque(continue_button, "plate", TAVERN.BRASS, 16)
+		_place(continue_button, Rect2(427, 556, 426, 48))
+		_fit_plaque_text(continue_button, 16, 12, 28.0)
+		continue_button.pivot_offset = Vector2(213, 24)
+
 	var licenses := _button(t("ui.open_source_licenses"), OpenSourceLicenses.open.bind(self), COPPER)
 	licenses.name = "OpenSourceLicensesButton"
 	licenses.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
@@ -3769,11 +3789,14 @@ func _render_title() -> void:
 	var hints := _place_input_hints(Rect2(440, 678, 400, 30))
 
 	var menu_items: Array[Button] = [start_button]
+	if continue_button != null:
+		menu_items.append(continue_button)
 	menu_items.append_array(plates)
 	var cursor := TAVERN.SelectionBrackets.new()
 	cursor.reduce_motion = not _motion_full()
 	screen_layer.add_child(cursor)
-	cursor.snap_to(start_button)
+	var focus_target: Button = continue_button if continue_button != null else start_button
+	cursor.snap_to(focus_target)
 	_title_cursor = cursor
 	for item: Button in menu_items:
 		item.focus_entered.connect(func():
@@ -3796,7 +3819,7 @@ func _render_title() -> void:
 	elif settings_open:
 		_render_settings_overlay()
 	else:
-		_defer_focus(start_button)
+		_defer_focus(focus_target)
 	_post_render()
 
 
@@ -5925,6 +5948,201 @@ func _save_stats() -> void:
 	var save_error := ATOMIC_JSON.save_dictionary(SAVE_PATH, payload)
 	if save_error != OK:
 		push_warning("Could not save player statistics: %s" % error_string(save_error))
+
+
+# ------------------------------------------------------------- resumable run --
+## A run snapshot is written whenever the game reaches a stable, resumable
+## point: the player's own turn with nothing animating, or the kitchen /
+## route screens. Closing the game there and reopening it offers "continue".
+
+## Complete resumable state. Add a key here AND in run_save.gd's field
+## tables when a new piece of run state must survive a restart.
+func _run_snapshot() -> Dictionary:
+	return {
+		"screen_name": screen_name,
+		"run_deck": run_deck.duplicate(true),
+		"next_card_uid": next_card_uid,
+		"next_unit_uid": next_unit_uid,
+		"battle_number": battle_number,
+		"completed_battles": completed_battles,
+		"current_encounter_id": current_encounter_id,
+		"selected_route": selected_route,
+		"pantry": pantry.duplicate(true),
+		"precise_kills": precise_kills,
+		"overkills": overkills,
+		"dishes_cooked": dishes_cooked,
+		"reward_options": reward_options.duplicate(),
+		"reward_done": reward_done,
+		"claimed_legendary_ids": claimed_legendary_ids.duplicate(),
+		"run_ranked_eligible": run_ranked_eligible,
+		"player_health": player_health,
+		"player_max_health": player_max_health,
+		"player_armor": player_armor,
+		"player_max_mana": player_max_mana,
+		"player_mana": player_mana,
+		"player_deck": player_deck.duplicate(true),
+		"player_hand": player_hand.duplicate(true),
+		"player_discard": player_discard.duplicate(true),
+		"player_board": player_board.duplicate(true),
+		"fatigue": fatigue,
+		"hero_power_used": hero_power_used,
+		"next_summon_attack_bonus": next_summon_attack_bonus,
+		"enemy_health": enemy_health,
+		"enemy_max_health": enemy_max_health,
+		"enemy_armor": enemy_armor,
+		"enemy_max_mana": enemy_max_mana,
+		"enemy_mana": enemy_mana,
+		"enemy_deck": enemy_deck.duplicate(true),
+		"enemy_hand": enemy_hand.duplicate(true),
+		"enemy_discard": enemy_discard.duplicate(true),
+		"enemy_board": enemy_board.duplicate(true),
+		"enemy_first_summon": enemy_first_summon,
+		"boss_enraged": boss_enraged,
+		"turn_number": turn_number,
+	}
+
+
+## True when the current moment can be saved without losing or corrupting
+## an in-flight resolution. `_resolve_nontarget_card` renders the battle
+## before `_check_end_state`, so a dead hero at render time means the
+## screen is about to change and the moment is not stable yet.
+func _run_is_at_checkpoint() -> bool:
+	if not run_active or not RUN_SAVE.RESUMABLE_SCREENS.has(screen_name):
+		return false
+	if screen_name == "kitchen" or screen_name == "route":
+		return true
+	return _can_take_player_action() and pending_action.is_empty() and enemy_health > 0 and player_health > 0
+
+
+func _checkpoint_run() -> void:
+	if not _run_is_at_checkpoint():
+		return
+	if DisplayServer.get_name() == "headless" and not allow_run_save_in_headless:
+		return
+	if not OS.get_environment("GAME_CAPTURE_DIR").is_empty():
+		return
+	var save_error := ATOMIC_JSON.save_dictionary(run_save_path, RUN_SAVE.capture(_run_snapshot()))
+	if save_error != OK:
+		push_warning("Could not save the current run: %s" % error_string(save_error))
+
+
+func _clear_saved_run() -> void:
+	if DisplayServer.get_name() == "headless" and not allow_run_save_in_headless:
+		return
+	for suffix: String in ["", ATOMIC_JSON.BACKUP_SUFFIX, ATOMIC_JSON.TEMPORARY_SUFFIX]:
+		var path := run_save_path + suffix
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## True when a valid resumable run is on disk. Used by the title screen.
+func has_resumable_run() -> bool:
+	if not FileAccess.file_exists(run_save_path):
+		return false
+	return not RUN_SAVE.restore(ATOMIC_JSON.load_dictionary(run_save_path), DB.CARDS, DB.ENCOUNTERS).is_empty()
+
+
+## Applies a previously validated snapshot and re-enters its screen.
+## Transient presentation state (pending target selection, draw reveals,
+## queued juice events, tutorial) is cleared; the turn belongs to the
+## player and nothing is animating on arrival.
+func _apply_run_snapshot(saved: Dictionary) -> void:
+	battle_generation += 1
+	opening_deal_generation += 1
+	opening_hand_in_progress = false
+	suppress_juice = true
+	pending_action.clear()
+	pending_draw_reveals.clear()
+	juice_events.clear()
+	combat_log.clear()
+	service_history_open = false
+	rules_open = false
+	settings_open = false
+	leaderboard_open = false
+	tutorial_pending = false
+	tutorial_active = false
+	if tutorial_callout != null:
+		tutorial_callout.dismiss()
+	run_active = true
+	run_deck.assign(saved.run_deck)
+	next_card_uid = int(saved.next_card_uid)
+	next_unit_uid = int(saved.next_unit_uid)
+	battle_number = int(saved.battle_number)
+	completed_battles = int(saved.completed_battles)
+	current_encounter_id = String(saved.current_encounter_id)
+	selected_route = String(saved.selected_route)
+	pantry = saved.pantry.duplicate(true)
+	precise_kills = int(saved.precise_kills)
+	overkills = int(saved.overkills)
+	dishes_cooked = int(saved.dishes_cooked)
+	reward_options.assign(saved.reward_options)
+	reward_done = bool(saved.reward_done)
+	claimed_legendary_ids.assign(saved.claimed_legendary_ids)
+	run_ranked_eligible = bool(saved.run_ranked_eligible)
+	player_health = int(saved.player_health)
+	player_max_health = int(saved.player_max_health)
+	player_armor = int(saved.player_armor)
+	player_max_mana = int(saved.player_max_mana)
+	player_mana = int(saved.player_mana)
+	player_deck.assign(saved.player_deck)
+	player_hand.assign(saved.player_hand)
+	player_discard.assign(saved.player_discard)
+	player_board.assign(saved.player_board)
+	fatigue = int(saved.fatigue)
+	hero_power_used = bool(saved.hero_power_used)
+	next_summon_attack_bonus = int(saved.next_summon_attack_bonus)
+	enemy_health = int(saved.enemy_health)
+	enemy_max_health = int(saved.enemy_max_health)
+	enemy_armor = int(saved.enemy_armor)
+	enemy_max_mana = int(saved.enemy_max_mana)
+	enemy_mana = int(saved.enemy_mana)
+	enemy_deck.assign(saved.enemy_deck)
+	enemy_hand.assign(saved.enemy_hand)
+	enemy_discard.assign(saved.enemy_discard)
+	enemy_board.assign(saved.enemy_board)
+	enemy_first_summon = bool(saved.enemy_first_summon)
+	boss_enraged = bool(saved.boss_enraged)
+	turn_number = int(saved.turn_number)
+	visual_hand_positions.clear()
+	visual_unit_rects.clear()
+	reward_revealed.clear()
+	var encounter := DB.encounter(current_encounter_id)
+	enemy_name = t(encounter.name_key)
+	enemy_subtitle = t(encounter.subtitle_key)
+	enemy_passive = t(encounter.passive_key)
+	run_result = ""
+	screen_name = String(saved.screen_name)
+	is_player_turn = screen_name == "battle"
+	input_locked = false
+	suppress_juice = false
+	if screen_name == "battle":
+		battle_generation += 1
+	banner_text = t("run.resumed")
+	banner_color = TEAL
+
+
+## Loads the saved run and enters it. Returns false (and stays on the
+## title screen) when nothing valid is on disk; the existing file and its
+## backup are left untouched in that case.
+func continue_run() -> bool:
+	var payload: Dictionary = ATOMIC_JSON.load_dictionary(run_save_path)
+	var saved: Dictionary = RUN_SAVE.restore(payload, DB.CARDS, DB.ENCOUNTERS)
+	if saved.is_empty():
+		if screen_name != "title":
+			show_title()
+		else:
+			_render_title()
+		return false
+	_apply_run_snapshot(saved)
+	match screen_name:
+		"battle":
+			_render_battle()
+		"kitchen":
+			_render_kitchen()
+		"route":
+			_render_route()
+	screen_changed.emit(screen_name)
+	return true
 
 
 func debug_force_battle_victory() -> void:
