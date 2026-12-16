@@ -3792,89 +3792,16 @@ func _close_leaderboard() -> void:
 
 
 func _render_leaderboard_overlay() -> void:
-	_modal_backdrop(screen_layer, Color(MODAL_MASK, 0.62), "leaderboard")
-	var start_index := screen_layer.get_child_count()
-	_render_leaderboards(Rect2(150, 50, 980, 610), true, true)
-	var done := _place_plaque_on(screen_layer, _button(t("common.done_escape"), _close_leaderboard, COPPER), Rect2(440, 592, 400, 48), "plate", TAVERN.BRASS, 17)
-	done.name = "CloseLeaderboardButton"
-	_present_modal(screen_layer, start_index, "leaderboard")
-
+	_overlay_view.render_leaderboard_overlay(self)
 
 func _render_leaderboards(rect: Rect2, _show_refresh: bool, show_name_edit := false) -> void:
-	_board_on(screen_layer, rect, EMBER, screen_name == "title", "LeaderboardBoard")
-	_place(_texture(DB.art("leaderboard_crest")), Rect2(rect.position + Vector2(16, 10), Vector2(78, 78)))
-	var heading_width := rect.size.x - (500.0 if show_name_edit else 120.0)
-	_heading(screen_layer, t("leaderboard.heading"), 24, CREAM, Rect2(rect.position + Vector2(102, 18), Vector2(heading_width, 34)), HORIZONTAL_ALIGNMENT_LEFT)
-	_place(_label(t("leaderboard.subheading"), 12, EMBER), Rect2(rect.position + Vector2(104, 50), Vector2(heading_width - 2.0, 22)))
-	if show_name_edit:
-		_place(_label(t("leaderboard.chef_name"), 12, TEAL, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(rect.size.x - 320, 12), Vector2(280, 22)))
-		var name_input := _line_edit(player_name, t("leaderboard.chef_placeholder"))
-		name_input.text_submitted.connect(func(value: String):
-			_commit_player_name(value)
-			name_input.text = player_name
-			name_input.release_focus()
-		)
-		name_input.focus_exited.connect(func():
-			_commit_player_name(name_input.text)
-			if is_instance_valid(name_input):
-				name_input.text = player_name
-		)
-		_place(name_input, Rect2(rect.position + Vector2(rect.size.x - 320, 38), Vector2(280, 44)))
-		chef_name_input = name_input
-
-	var local_rect := Rect2(rect.position + Vector2(24, 94), Vector2(rect.size.x - 48, 270))
-	_render_leaderboard_column(t("leaderboard.local"), local_scores, local_rect, true)
-	_place(_label(t("leaderboard.status.offline"), 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(18, 378), Vector2(rect.size.x - 36, 24)))
-	var rules_note := t("leaderboard.rules_note")
-	if screen_name == "end":
-		var submission_note_break := rules_note.find("\n")
-		rules_note = rules_note.substr(submission_note_break + 1) if submission_note_break >= 0 else ""
-	if not rules_note.is_empty():
-		_place(_label(rules_note, 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(28, 403), Vector2(rect.size.x - 56, 40)))
+	_overlay_view.render_leaderboards(rect, _show_refresh, show_name_edit)
 
 func _render_leaderboard_column(heading: String, records: Array[Dictionary], rect: Rect2, is_local: bool) -> void:
-	_heading(screen_layer, heading, 15, TEAL if is_local else EMBER, Rect2(rect.position, Vector2(rect.size.x, 26)), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_label(t("leaderboard.columns"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(2, 27), Vector2(rect.size.x - 4, 18)))
-	if records.is_empty():
-		_place(_label(t("leaderboard.empty.local"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(8, 82), Vector2(rect.size.x - 16, 82)))
-	for index in range(LEADERBOARD_CLIENT.DISPLAY_LIMIT):
-		var row_rect := Rect2(rect.position + Vector2(0, 50 + index * 43), Vector2(rect.size.x, 38))
-		if index >= records.size():
-			_place(_label("%d     —" % (index + 1), 12, Color("#6E665A")), row_rect)
-			_place(_chalk_rule(), Rect2(row_rect.position + Vector2(0, row_rect.size.y + 1), Vector2(row_rect.size.x, 1)))
-			continue
-		var record: Dictionary = records[index]
-		var highlighted := is_local and String(record.get("submission_id", "")) == last_run_submission_id
-		var local_only := is_local and not bool(record.get("ranked_eligible", true))
-		var row_plate := _panel(row_rect, Color(0.07, 0.04, 0.05, 0.55) if not highlighted else Color(0.05, 0.16, 0.14, 0.7), TEAL if highlighted else Color(0, 0, 0, 0), 2 if highlighted else 0, 6)
-		if highlighted:
-			var glow_style := row_plate.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-			glow_style.shadow_color = Color(TEAL, 0.35)
-			glow_style.shadow_size = 8
-			row_plate.add_theme_stylebox_override("panel", glow_style)
-		_place(_chalk_rule(), Rect2(row_rect.position + Vector2(0, row_rect.size.y + 1), Vector2(row_rect.size.x, 1)))
-		var medal_colors := [GOLD, Color("#DCDCE6"), Color("#D98B4E")]
-		var rank_color: Color = medal_colors[index] if index < 3 else EMBER
-		_place(_set_font(_label(str(index + 1), 16, rank_color, HORIZONTAL_ALIGNMENT_CENTER), L10N.NUMBER_FONT_RESOURCE), Rect2(row_rect.position + Vector2(4, 1), Vector2(24, 36)))
-		var chef_name := String(record.get("name", t("leaderboard.chef_fallback")))
-		if chef_name.length() > 12:
-			chef_name = chef_name.substr(0, 11) + "…"
-		if local_only:
-			chef_name += " *"
-		_place(_label(chef_name, 12, EMBER if local_only else CREAM), Rect2(row_rect.position + Vector2(32, 1), Vector2(row_rect.size.x - 94, 36)))
-		_place(_set_font(_label(str(int(record.get("score", 0))), 15, TEAL if highlighted else CREAM, HORIZONTAL_ALIGNMENT_RIGHT), L10N.NUMBER_FONT_RESOURCE), Rect2(row_rect.position + Vector2(row_rect.size.x - 68, 1), Vector2(62, 36)))
-
+	_overlay_view.render_leaderboard_column(heading, records, rect, is_local)
 
 func _render_rules_overlay() -> void:
-	_modal_backdrop(screen_layer, Color(MODAL_MASK, 0.4), "rules")
-	var start_index := screen_layer.get_child_count()
-	_board_on(screen_layer, Rect2(170, 86, 940, 548), TEAL, true, "RulesBoard")
-	_heading(screen_layer, t("rules.heading"), 30, CREAM, Rect2(210, 108, 860, 46), HORIZONTAL_ALIGNMENT_CENTER)
-	var rules := t("rules.body")
-	_place(_label(rules, 17, MUTED), Rect2(224, 166, 832, 374))
-	_place_plaque_on(screen_layer, _button(t("rules.understood"), func(): rules_open = false; _render_title(), TEAL), Rect2(430, 560, 420, 50), "plate", TEAL, 17)
-	_present_modal(screen_layer, start_index, "rules")
-
+	_overlay_view.render_rules_overlay(self)
 
 func _centered_safe_modal_rect(preferred_size: Vector2) -> Rect2:
 	var modal_bounds := _target_battle_zone(&"modal")
@@ -3883,36 +3810,7 @@ func _centered_safe_modal_rect(preferred_size: Vector2) -> Rect2:
 
 
 func _render_settings_overlay(parent: Control = null) -> void:
-	if parent == null:
-		parent = screen_layer
-	var key := "pause_settings" if pause_open else "settings"
-	_modal_backdrop(parent, Color(MODAL_MASK, 0.3), key)
-	var start_index := parent.get_child_count()
-
-	var panel_rect := _centered_safe_modal_rect(Vector2(790, 570))
-	_modal_panel_on(parent, panel_rect, COPPER)
-	_heading(parent, t("settings.heading"), 29, CREAM, Rect2(panel_rect.position + Vector2(45, 20), Vector2(700, 44)), HORIZONTAL_ALIGNMENT_CENTER)
-	_place_on(parent, _label(t("settings.description"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(panel_rect.position + Vector2(45, 62), Vector2(700, 28)))
-	var left_x := panel_rect.position.x + 49.0
-	var right_x := panel_rect.position.x + 411.0
-	var width := 330.0
-	var rows := [
-		[left_x, 106, "settings.motion", t("settings.motion.%s" % motion_mode), _toggle_motion],
-		[left_x, 166, "settings.shake", _intensity_name(shake_intensity), _cycle_shake],
-		[left_x, 226, "settings.flash", _intensity_name(flash_intensity), _cycle_flash],
-		[left_x, 286, "settings.particles", _intensity_name(particle_density), _cycle_particles],
-		[right_x, 106, "settings.sound", t("common.off" if _effective_sound_muted() else "common.on"), _toggle_sound],
-		[right_x, 166, "settings.animation_speed", "%.1f" % animation_speed, _cycle_animation_speed],
-		[right_x, 226, "settings.acceleration", t("common.on" if auto_accelerate else "common.off"), _toggle_acceleration],
-		[right_x, 286, "settings.captions", t("common.on" if captions_enabled else "common.off"), _toggle_captions],
-	]
-	for row: Array in rows:
-		_settings_row(parent, Rect2(row[0], panel_rect.position.y + row[1], width, 49), row[2], row[3], row[4])
-	_place_on(parent, _label(t("settings.minimal_motion_note"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(panel_rect.position + Vector2(65, 362), Vector2(660, 48)))
-	var done := _place_plaque_on(parent, _button(t("common.done_escape"), _close_settings, TEAL), Rect2(panel_rect.position + Vector2(205, 446), Vector2(380, 54)), "plate", TEAL, 18)
-	done.name = "CloseSettingsButton"
-	_present_modal(parent, start_index, key)
-
+	_overlay_view.render_settings(self, parent)
 
 func _modal_panel_on(parent: Control, rect: Rect2, accent: Color) -> Panel:
 	var panel := Panel.new()
@@ -4683,116 +4581,7 @@ func _recipe_cost_text(recipe: Dictionary) -> String:
 
 
 func _render_deck_overlay() -> void:
-	var overlay := Control.new()
-	overlay.name = "DeckOverlay"
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_layer.add_child(overlay)
-
-	var backdrop := _modal_backdrop(overlay, Color(0.0, 0.0, 0.0, 0.62), "deck")
-	backdrop.name = "DeckOverlayBackdrop"
-	if _presented_modal != "deck" and not debug_fast:
-		overlay.modulate.a = 0.0
-		overlay.create_tween().tween_property(overlay, "modulate:a", 1.0, 0.2)
-
-	var dialog := _panel_on(overlay, Rect2(140, 30, 1000, 660), Color(0.035, 0.02, 0.05, 1.0), TEAL, 3, 18)
-	dialog.name = "DeckDialogPanel"
-	var dialog_board := TAVERN.Board.new()
-	dialog_board.accent = TEAL
-	dialog_board.hanging = true
-	dialog_board.outset = 0.0
-	dialog_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dialog.add_child(dialog_board)
-	_heading(overlay, t("deck.heading", {"count": run_deck.size()}), 27, CREAM, Rect2(176, 45, 928, 42), HORIZONTAL_ALIGNMENT_CENTER)
-
-	var card_scroll := ScrollContainer.new()
-	card_scroll.name = "DeckCardScroll"
-	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card_scroll.follow_focus = true
-	card_scroll.clip_contents = true
-	_place_on(overlay, card_scroll, Rect2(174, 92, 932, 218))
-
-	var card_inset := MarginContainer.new()
-	card_inset.name = "DeckCardInset"
-	card_inset.add_theme_constant_override("margin_left", 7)
-	card_inset.add_theme_constant_override("margin_top", 14)
-	card_inset.add_theme_constant_override("margin_right", 7)
-	card_scroll.add_child(card_inset)
-
-	var card_row := HBoxContainer.new()
-	card_row.name = "DeckCardRow"
-	card_row.custom_minimum_size.y = 190.0
-	card_row.add_theme_constant_override("separation", 14)
-	card_inset.add_child(card_row)
-	var card_width := 126.0
-	var card_height := 190.0
-	for card_index in range(run_deck.size()):
-		var runtime_card: Dictionary = run_deck[card_index]
-		var card := _card_button(runtime_card, card_index, card_width, card_height, true, true)
-		card.name = "DeckCard%d" % card_index
-		card.custom_minimum_size = Vector2(card_width, card_height)
-		card.pivot_offset = Vector2(card_width, card_height) * 0.5
-		card_row.add_child(card)
-
-	var counts := {}
-	var servings := {}
-	for runtime_card in run_deck:
-		counts[runtime_card.id] = int(counts.get(runtime_card.id, 0)) + 1
-		if runtime_card.servings > 0:
-			servings[runtime_card.id] = int(servings.get(runtime_card.id, 0)) + runtime_card.servings
-	var entries: Array[Dictionary] = []
-	for card_id in counts:
-		var definition := DB.card(card_id)
-		var extra := t("deck.total_servings", {"count": int(servings[card_id])}) if servings.has(card_id) else ""
-		entries.append({
-			"sort": t(definition.name_key),
-			"count": int(counts[card_id]),
-			"cost": int(definition.cost),
-			"name": t(definition.name_key),
-			"servings": extra,
-			"rules": t(definition.text_key),
-		})
-	entries.sort_custom(func(a: Dictionary, b: Dictionary): return String(a.sort) < String(b.sort))
-	var summary_scroll := ScrollContainer.new()
-	summary_scroll.name = "DeckSummaryScroll"
-	summary_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	summary_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	summary_scroll.follow_focus = true
-	_place_on(overlay, summary_scroll, Rect2(174, 326, 932, 246))
-	var columns := HBoxContainer.new()
-	columns.name = "DeckSummaryColumns"
-	columns.custom_minimum_size.x = 912.0
-	columns.add_theme_constant_override("separation", 24)
-	summary_scroll.add_child(columns)
-	for column_index in range(2):
-		var column := VBoxContainer.new()
-		column.custom_minimum_size = Vector2(444, 0)
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.add_theme_constant_override("separation", 6)
-		columns.add_child(column)
-		for entry_index in range(column_index, entries.size(), 2):
-			var entry_data: Dictionary = entries[entry_index]
-			var entry := VBoxContainer.new()
-			entry.custom_minimum_size = Vector2(444, 58)
-			entry.add_theme_constant_override("separation", 0)
-			column.add_child(entry)
-			var heading := _mana_readout(
-				str(int(entry_data.cost)), 13, CREAM, 19.0,
-				"%d×" % int(entry_data.count),
-				" · %s%s" % [String(entry_data.name), String(entry_data.servings)]
-			)
-			heading.alignment = BoxContainer.ALIGNMENT_BEGIN
-			heading.custom_minimum_size = Vector2(444, 25)
-			entry.add_child(heading)
-			var rules := _label(String(entry_data.rules), 12, MUTED)
-			rules.custom_minimum_size = Vector2(444, 30)
-			entry.add_child(rules)
-	var close_button := _button(t("deck.back"), func(): deck_overlay_open = false; _render_kitchen(), TEAL)
-	close_button.name = "CloseDeckOverlayButton"
-	_place_plaque_on(overlay, close_button, Rect2(430, 596, 420, 50), "plate", TEAL, 17)
-	close_button.call_deferred("grab_focus")
-
+	_overlay_view.render_deck_overlay(self)
 
 func _render_route() -> void:
 	_screens_view.render_route(self)

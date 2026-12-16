@@ -5,12 +5,16 @@ extends RefCounted
 ## Nodes are added to the host's `screen_layer` exactly as before; state and
 ## callbacks stay on the host passed to render methods.
 
+const DB := preload("res://scripts/card_database.gd")
 const L10N := preload("res://scripts/localization.gd")
+const LEADERBOARD_CLIENT := preload("res://scripts/leaderboard_client.gd")
 const TAVERN := preload("res://scripts/tavern_ui.gd")
 const COPPER := Color("#C36D32")
 const CREAM := Color("#F7E9C8")
 const TEAL := Color("#55C6A9")
 const CRIMSON := Color("#D95757")
+const EMBER := Color("#F3A33C")
+const GOLD := Color("#FFD36A")
 const MUTED := Color("#BBAF9A")
 const MODAL_MASK := Color("#000000")
 const PAUSE_MODAL_Z_INDEX := 4096
@@ -149,3 +153,244 @@ func render_pause(host_object: Object) -> void:
 	host._place_plaque_on(overlay, pause_settings_button, Rect2(pause_rect.position + Vector2(70, 240), Vector2(360, 56)), "plate", TAVERN.BRASS, 18)
 	host._present_modal(overlay, start_index, "pause")
 	host._defer_focus(pause_settings_button)
+
+func render_deck_overlay(host_object: Object) -> void:
+	host = host_object
+	var overlay: Control = Control.new()
+	overlay.name = "DeckOverlay"
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.screen_layer.add_child(overlay)
+
+	var backdrop: Control = host._modal_backdrop(overlay, Color(0.0, 0.0, 0.0, 0.62), "deck")
+	backdrop.name = "DeckOverlayBackdrop"
+	if host._presented_modal != "deck" and not host.debug_fast:
+		overlay.modulate.a = 0.0
+		overlay.create_tween().tween_property(overlay, "modulate:a", 1.0, 0.2)
+
+	var dialog: Panel = host._panel_on(overlay, Rect2(140, 30, 1000, 660), Color(0.035, 0.02, 0.05, 1.0), TEAL, 3, 18)
+	dialog.name = "DeckDialogPanel"
+	var dialog_board := TAVERN.Board.new()
+	dialog_board.accent = TEAL
+	dialog_board.hanging = true
+	dialog_board.outset = 0.0
+	dialog_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dialog.add_child(dialog_board)
+	host._heading(overlay, host.t("deck.heading", {"count": host.run_deck.size()}), 27, CREAM, Rect2(176, 45, 928, 42), HORIZONTAL_ALIGNMENT_CENTER)
+
+	var card_scroll: ScrollContainer = ScrollContainer.new()
+	card_scroll.name = "DeckCardScroll"
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.follow_focus = true
+	card_scroll.clip_contents = true
+	host._place_on(overlay, card_scroll, Rect2(174, 92, 932, 218))
+
+	var card_inset: MarginContainer = MarginContainer.new()
+	card_inset.name = "DeckCardInset"
+	card_inset.add_theme_constant_override("margin_left", 7)
+	card_inset.add_theme_constant_override("margin_top", 14)
+	card_inset.add_theme_constant_override("margin_right", 7)
+	card_scroll.add_child(card_inset)
+
+	var card_row: HBoxContainer = HBoxContainer.new()
+	card_row.name = "DeckCardRow"
+	card_row.custom_minimum_size.y = 190.0
+	card_row.add_theme_constant_override("separation", 14)
+	card_inset.add_child(card_row)
+	var card_width := 126.0
+	var card_height := 190.0
+	for card_index in range(host.run_deck.size()):
+		var runtime_card: Dictionary = host.run_deck[card_index]
+		var card: Button = host._card_button(runtime_card, card_index, card_width, card_height, true, true)
+		card.name = "DeckCard%d" % card_index
+		card.custom_minimum_size = Vector2(card_width, card_height)
+		card.pivot_offset = Vector2(card_width, card_height) * 0.5
+		card_row.add_child(card)
+
+	var counts := {}
+	var servings := {}
+	for runtime_card in host.run_deck:
+		counts[runtime_card.id] = int(counts.get(runtime_card.id, 0)) + 1
+		if runtime_card.servings > 0:
+			servings[runtime_card.id] = int(servings.get(runtime_card.id, 0)) + runtime_card.servings
+	var entries: Array[Dictionary] = []
+	for card_id in counts:
+		var definition: Dictionary = DB.card(card_id)
+		var extra: String = host.t("deck.total_servings", {"count": int(servings[card_id])}) if servings.has(card_id) else ""
+		entries.append({
+			"sort": host.t(definition.name_key),
+			"count": int(counts[card_id]),
+			"cost": int(definition.cost),
+			"name": host.t(definition.name_key),
+			"servings": extra,
+			"rules": host.t(definition.text_key),
+		})
+	entries.sort_custom(func(a: Dictionary, b: Dictionary): return String(a.sort) < String(b.sort))
+	var summary_scroll: ScrollContainer = ScrollContainer.new()
+	summary_scroll.name = "DeckSummaryScroll"
+	summary_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	summary_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	summary_scroll.follow_focus = true
+	host._place_on(overlay, summary_scroll, Rect2(174, 326, 932, 246))
+	var columns: HBoxContainer = HBoxContainer.new()
+	columns.name = "DeckSummaryColumns"
+	columns.custom_minimum_size.x = 912.0
+	columns.add_theme_constant_override("separation", 24)
+	summary_scroll.add_child(columns)
+	for column_index in range(2):
+		var column: VBoxContainer = VBoxContainer.new()
+		column.custom_minimum_size = Vector2(444, 0)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", 6)
+		columns.add_child(column)
+		for entry_index in range(column_index, entries.size(), 2):
+			var entry_data: Dictionary = entries[entry_index]
+			var entry: VBoxContainer = VBoxContainer.new()
+			entry.custom_minimum_size = Vector2(444, 58)
+			entry.add_theme_constant_override("separation", 0)
+			column.add_child(entry)
+			var heading: HBoxContainer = host._mana_readout(
+				str(int(entry_data.cost)), 13, CREAM, 19.0,
+				"%d×" % int(entry_data.count),
+				" · %s%s" % [String(entry_data.name), String(entry_data.servings)]
+			)
+			heading.alignment = BoxContainer.ALIGNMENT_BEGIN
+			heading.custom_minimum_size = Vector2(444, 25)
+			entry.add_child(heading)
+			var rules: Label = host._label(String(entry_data.rules), 12, MUTED)
+			rules.custom_minimum_size = Vector2(444, 30)
+			entry.add_child(rules)
+	var close_button: Button = host._button(host.t("deck.back"), func(): host.deck_overlay_open = false; host._render_kitchen(), TEAL)
+	close_button.name = "CloseDeckOverlayButton"
+	host._place_plaque_on(overlay, close_button, Rect2(430, 596, 420, 50), "plate", TEAL, 17)
+	close_button.call_deferred("grab_focus")
+
+
+func render_settings(host_object: Object, parent: Control = null) -> void:
+	host = host_object
+	if parent == null:
+		parent = host.screen_layer
+	var key: String = "pause_settings" if host.pause_open else "settings"
+	host._modal_backdrop(parent, Color(MODAL_MASK, 0.3), key)
+	var start_index: int = parent.get_child_count()
+
+	var panel_rect: Rect2 = host._centered_safe_modal_rect(Vector2(790, 570))
+	host._modal_panel_on(parent, panel_rect, COPPER)
+	host._heading(parent, host.t("settings.heading"), 29, CREAM, Rect2(panel_rect.position + Vector2(45, 20), Vector2(700, 44)), HORIZONTAL_ALIGNMENT_CENTER)
+	host._place_on(parent, host._label(host.t("settings.description"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(panel_rect.position + Vector2(45, 62), Vector2(700, 28)))
+	var left_x: float = panel_rect.position.x + 49.0
+	var right_x: float = panel_rect.position.x + 411.0
+	var width: float = 330.0
+	var rows: Array = [
+		[left_x, 106, "settings.motion", host.t("settings.motion.%s" % host.motion_mode), host._toggle_motion],
+		[left_x, 166, "settings.shake", host._intensity_name(host.shake_intensity), host._cycle_shake],
+		[left_x, 226, "settings.flash", host._intensity_name(host.flash_intensity), host._cycle_flash],
+		[left_x, 286, "settings.particles", host._intensity_name(host.particle_density), host._cycle_particles],
+		[right_x, 106, "settings.sound", host.t("common.off" if host._effective_sound_muted() else "common.on"), host._toggle_sound],
+		[right_x, 166, "settings.animation_speed", "%.1f" % host.animation_speed, host._cycle_animation_speed],
+		[right_x, 226, "settings.acceleration", host.t("common.on" if host.auto_accelerate else "common.off"), host._toggle_acceleration],
+		[right_x, 286, "settings.captions", host.t("common.on" if host.captions_enabled else "common.off"), host._toggle_captions],
+	]
+	for row: Array in rows:
+		host._settings_row(parent, Rect2(row[0], panel_rect.position.y + row[1], width, 49), row[2], row[3], row[4])
+	host._place_on(parent, host._label(host.t("settings.minimal_motion_note"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(panel_rect.position + Vector2(65, 362), Vector2(660, 48)))
+	var done: Button = host._place_plaque_on(parent, host._button(host.t("common.done_escape"), host._close_settings, TEAL), Rect2(panel_rect.position + Vector2(205, 446), Vector2(380, 54)), "plate", TEAL, 18)
+	done.name = "CloseSettingsButton"
+	host._present_modal(parent, start_index, key)
+
+
+func render_rules_overlay(host_object: Object) -> void:
+	host = host_object
+	host._modal_backdrop(host.screen_layer, Color(MODAL_MASK, 0.4), "rules")
+	var start_index: int = host.screen_layer.get_child_count()
+	host._board_on(host.screen_layer, Rect2(170, 86, 940, 548), TEAL, true, "RulesBoard")
+	host._heading(host.screen_layer, host.t("rules.heading"), 30, CREAM, Rect2(210, 108, 860, 46), HORIZONTAL_ALIGNMENT_CENTER)
+	var rules: String = host.t("rules.body")
+	host._place(host._label(rules, 17, MUTED), Rect2(224, 166, 832, 374))
+	host._place_plaque_on(host.screen_layer, host._button(host.t("rules.understood"), func(): host.rules_open = false; host._render_title(), TEAL), Rect2(430, 560, 420, 50), "plate", TEAL, 17)
+	host._present_modal(host.screen_layer, start_index, "rules")
+
+
+func render_leaderboard_overlay(host_object: Object) -> void:
+	host = host_object
+	host._modal_backdrop(host.screen_layer, Color(MODAL_MASK, 0.62), "leaderboard")
+	var start_index: int = host.screen_layer.get_child_count()
+	_render_leaderboards(Rect2(150, 50, 980, 610), true, true)
+	var done: Button = host._place_plaque_on(host.screen_layer, host._button(host.t("common.done_escape"), host._close_leaderboard, COPPER), Rect2(440, 592, 400, 48), "plate", TAVERN.BRASS, 17)
+	done.name = "CloseLeaderboardButton"
+	host._present_modal(host.screen_layer, start_index, "leaderboard")
+
+
+func _render_leaderboards(rect: Rect2, _show_refresh: bool, show_name_edit := false) -> void:
+	host._board_on(host.screen_layer, rect, EMBER, host.screen_name == "title", "LeaderboardBoard")
+	host._place(host._texture(DB.art("leaderboard_crest")), Rect2(rect.position + Vector2(16, 10), Vector2(78, 78)))
+	var heading_width: float = rect.size.x - (500.0 if show_name_edit else 120.0)
+	host._heading(host.screen_layer, host.t("leaderboard.heading"), 24, CREAM, Rect2(rect.position + Vector2(102, 18), Vector2(heading_width, 34)), HORIZONTAL_ALIGNMENT_LEFT)
+	host._place(host._label(host.t("leaderboard.subheading"), 12, EMBER), Rect2(rect.position + Vector2(104, 50), Vector2(heading_width - 2.0, 22)))
+	if show_name_edit:
+		host._place(host._label(host.t("leaderboard.chef_name"), 12, TEAL, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(rect.size.x - 320, 12), Vector2(280, 22)))
+		var name_input: LineEdit = host._line_edit(host.player_name, host.t("leaderboard.chef_placeholder"))
+		name_input.text_submitted.connect(func(value: String):
+			host._commit_player_name(value)
+			name_input.text = host.player_name
+			name_input.release_focus()
+		)
+		name_input.focus_exited.connect(func():
+			host._commit_player_name(name_input.text)
+			if is_instance_valid(name_input):
+				name_input.text = host.player_name
+		)
+		host._place(name_input, Rect2(rect.position + Vector2(rect.size.x - 320, 38), Vector2(280, 44)))
+		host.chef_name_input = name_input
+
+	var local_rect: Rect2 = Rect2(rect.position + Vector2(24, 94), Vector2(rect.size.x - 48, 270))
+	_render_leaderboard_column(host.t("leaderboard.local"), host.local_scores, local_rect, true)
+	host._place(host._label(host.t("leaderboard.status.offline"), 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(18, 378), Vector2(rect.size.x - 36, 24)))
+	var rules_note: String = host.t("leaderboard.rules_note")
+	if host.screen_name == "end":
+		var submission_note_break: int = rules_note.find("\n")
+		rules_note = rules_note.substr(submission_note_break + 1) if submission_note_break >= 0 else ""
+	if not rules_note.is_empty():
+		host._place(host._label(rules_note, 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(28, 403), Vector2(rect.size.x - 56, 40)))
+
+
+func _render_leaderboard_column(heading: String, records: Array[Dictionary], rect: Rect2, is_local: bool) -> void:
+	host._heading(host.screen_layer, heading, 15, TEAL if is_local else EMBER, Rect2(rect.position, Vector2(rect.size.x, 26)), HORIZONTAL_ALIGNMENT_CENTER)
+	host._place(host._label(host.t("leaderboard.columns"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(2, 27), Vector2(rect.size.x - 4, 18)))
+	if records.is_empty():
+		host._place(host._label(host.t("leaderboard.empty.local"), 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(rect.position + Vector2(8, 82), Vector2(rect.size.x - 16, 82)))
+	for index in range(LEADERBOARD_CLIENT.DISPLAY_LIMIT):
+		var row_rect: Rect2 = Rect2(rect.position + Vector2(0, 50 + index * 43), Vector2(rect.size.x, 38))
+		if index >= records.size():
+			host._place(host._label("%d     —" % (index + 1), 12, Color("#6E665A")), row_rect)
+			host._place(host._chalk_rule(), Rect2(row_rect.position + Vector2(0, row_rect.size.y + 1), Vector2(row_rect.size.x, 1)))
+			continue
+		var record: Dictionary = records[index]
+		var highlighted: bool = is_local and String(record.get("submission_id", "")) == host.last_run_submission_id
+		var local_only: bool = is_local and not bool(record.get("ranked_eligible", true))
+		var row_plate: Panel = host._panel(row_rect, Color(0.07, 0.04, 0.05, 0.55) if not highlighted else Color(0.05, 0.16, 0.14, 0.7), TEAL if highlighted else Color(0, 0, 0, 0), 2 if highlighted else 0, 6)
+		if highlighted:
+			var glow_style := row_plate.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+			glow_style.shadow_color = Color(TEAL, 0.35)
+			glow_style.shadow_size = 8
+			row_plate.add_theme_stylebox_override("panel", glow_style)
+		host._place(host._chalk_rule(), Rect2(row_rect.position + Vector2(0, row_rect.size.y + 1), Vector2(row_rect.size.x, 1)))
+		var medal_colors := [GOLD, Color("#DCDCE6"), Color("#D98B4E")]
+		var rank_color: Color = medal_colors[index] if index < 3 else EMBER
+		host._place(host._set_font(host._label(str(index + 1), 16, rank_color, HORIZONTAL_ALIGNMENT_CENTER), L10N.NUMBER_FONT_RESOURCE), Rect2(row_rect.position + Vector2(4, 1), Vector2(24, 36)))
+		var chef_name: String = String(record.get("name", host.t("leaderboard.chef_fallback")))
+		if chef_name.length() > 12:
+			chef_name = chef_name.substr(0, 11) + "…"
+		if local_only:
+			chef_name += " *"
+		host._place(host._label(chef_name, 12, EMBER if local_only else CREAM), Rect2(row_rect.position + Vector2(32, 1), Vector2(row_rect.size.x - 94, 36)))
+		host._place(host._set_font(host._label(str(int(record.get("score", 0))), 15, TEAL if highlighted else CREAM, HORIZONTAL_ALIGNMENT_RIGHT), L10N.NUMBER_FONT_RESOURCE), Rect2(row_rect.position + Vector2(row_rect.size.x - 68, 1), Vector2(62, 36)))
+
+
+func render_leaderboards(rect: Rect2, show_refresh: bool, show_name_edit := false) -> void:
+	_render_leaderboards(rect, show_refresh, show_name_edit)
+
+
+func render_leaderboard_column(heading: String, records: Array[Dictionary], rect: Rect2, is_local: bool) -> void:
+	_render_leaderboard_column(heading, records, rect, is_local)
