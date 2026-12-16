@@ -85,8 +85,11 @@ func _run() -> void:
 	var children_before: int = game.screen_layer.get_child_count()
 	_expect(end_turn_before != null, "battle control bar exists")
 
+	var enemy_station_before: Node = game.screen_layer.find_child("EnemyHeroStation", true, false)
 	game._render_battle()
 	await process_frame
+	_expect(game.screen_layer.find_child("EnemyHeroStation", true, false) == enemy_station_before and is_instance_valid(enemy_station_before), "HUD hero station is kept when the top-status state is unchanged")
+	_expect(game.enemy_hero_button == enemy_station_before and game.player_hero_control != null, "host hero references are restored after a skipped HUD rebuild")
 	_expect(_by_persist_name(game, "background") == battle_background and is_instance_valid(battle_background), "battle background instance is reused on re-render")
 	_expect(_by_persist_name(game, "shade") == battle_shade, "battle shade instance is reused on re-render")
 	_expect(_child_ids(_persistent_children(game, "lights")) == battle_light_ids, "battle candle glows are reused on re-render")
@@ -94,6 +97,18 @@ func _run() -> void:
 	_expect(end_turn_after != null and end_turn_after != end_turn_before, "gameplay nodes are rebuilt on re-render")
 	_expect(not is_instance_valid(end_turn_before), "the previous gameplay nodes are freed")
 	_expect(game.screen_layer.get_child_count() <= children_before + 1, "re-render does not accumulate backdrop nodes")
+
+	# --- HUD incremental update: a state change rebuilds the HUD, then it is reused again ---
+	game._damage_enemy_hero(3)
+	game._render_battle()
+	await process_frame
+	var enemy_station_after: Node = game.screen_layer.find_child("EnemyHeroStation", true, false)
+	_expect(enemy_station_after != null and enemy_station_after != enemy_station_before, "a top-status state change rebuilds the HUD")
+	_expect(not is_instance_valid(enemy_station_before), "the replaced HUD nodes are freed")
+	_expect(_persistent_children(game, "hud").size() >= 3, "HUD nodes are tagged persistent for their screen")
+	game._render_battle()
+	await process_frame
+	_expect(game.screen_layer.find_child("EnemyHeroStation", true, false) == enemy_station_after, "a second unchanged render reuses the rebuilt HUD")
 
 	# --- kitchen: its own backdrop, reused on reward/cook re-renders ---
 	game._enter_kitchen()

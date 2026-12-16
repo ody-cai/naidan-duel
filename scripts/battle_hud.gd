@@ -36,8 +36,42 @@ const HISTORY_TICKET_TEXT_NUMBER_GAP := 0.0
 var host: Object
 
 
+## Signature of everything the top HUD draws. When it matches the previous
+## render, the HUD nodes are kept as-is (incremental update); any difference
+## frees the old HUD nodes and rebuilds them.
+func _top_status_signature() -> String:
+	var parts: Array = [
+		String(host.current_encounter_id), String(host.enemy_name), String(host.enemy_subtitle), String(host.enemy_passive),
+		int(host.enemy_health), int(host.enemy_max_health), int(host.enemy_armor), int(host.enemy_mana), int(host.enemy_max_mana),
+		int(host.player_health), int(host.player_max_health), int(host.player_armor),
+		String(host.banner_text), str(host.banner_color),
+		int(host.enemy_hand.size()), int(host.enemy_deck.size()),
+		str(host.active_layout_profile), str(host.pending_action),
+		str(host._first_guard_index(host.enemy_board)),
+	]
+	return var_to_str(parts)
+
+
+func _free_hud_nodes() -> void:
+	for child in host.screen_layer.get_children():
+		if child.has_meta("persist_name") and String(child.get_meta("persist_name")) == "hud":
+			host.screen_layer.remove_child(child)
+			child.queue_free()
+
+
 func render_top_status(host_object: Object) -> void:
 	host = host_object
+	var signature := _top_status_signature()
+	var existing: Node = host._persistent_node("hud")
+	if existing != null and String(existing.get_meta("hud_signature", "")) == signature:
+		# Nothing the HUD shows has changed: keep the existing nodes and only
+		# restore the host references that _clear_ui() resets.
+		host.enemy_hero_button = host.screen_layer.find_child("EnemyHeroStation", true, false)
+		host.player_hero_control = host.screen_layer.find_child("PlayerStatusPanel", true, false)
+		return
+	if existing != null:
+		_free_hud_nodes()
+	var hud_start_index: int = host.screen_layer.get_child_count()
 	_render_opponent_hand()
 
 	var opponent_station_rect: Rect2 = host._target_battle_zone(&"opponent_station")
@@ -112,6 +146,10 @@ func render_top_status(host_object: Object) -> void:
 	var enemy_pip_y := enemy_mana_readout.position.y + enemy_mana_readout.size.y + 4.0
 	host._render_resource_pips_on(enemy_mana_pool, Vector2((opponent_mana_rect.size.x - enemy_pip_width) * 0.5, enemy_pip_y), host.enemy_mana, enemy_pip_count, CRIMSON, enemy_pip_diameter)
 	_render_opponent_deck()
+	for node_index in range(hud_start_index, host.screen_layer.get_child_count()):
+		var hud_node: Node = host.screen_layer.get_child(node_index)
+		host._tag_persistent(hud_node, "hud")
+		hud_node.set_meta("hud_signature", signature)
 
 
 func _render_opponent_deck() -> void:
