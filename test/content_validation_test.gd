@@ -225,6 +225,11 @@ func _run() -> void:
 	_validate_encounters()
 	_validate_script_text_keys(game_source)
 	_validate_script_text_keys(resolver_source)
+	for extra_path: String in ["res://scripts/settings_controller.gd", "res://scripts/kitchen_controller.gd"]:
+		var extra_file := FileAccess.open(extra_path, FileAccess.READ)
+		var extra_source := extra_file.get_as_text() if extra_file != null else ""
+		_expect(not extra_source.is_empty(), "%s can be read" % extra_path)
+		_validate_script_text_keys(extra_source)
 	_validate_catalog()
 
 	for starter: String in DB.STARTER_DECK:

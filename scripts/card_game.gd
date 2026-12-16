@@ -121,15 +121,38 @@ var service_history_open := false
 var debug_fast := false
 var rng := RandomNumberGenerator.new()
 var submission_rng := RandomNumberGenerator.new()
-var reduce_motion := false
-var sound_muted := false
-var motion_mode := JUICE_PROFILES.MOTION_FULL
-var shake_intensity := 1.0
-var flash_intensity := 1.0
-var particle_density := 1.0
-var animation_speed := 1.0
-var auto_accelerate := true
-var captions_enabled := true
+## Settings state lives in NaidanSettingsController; the fields below forward
+## to it so existing readers keep working unchanged.
+const SETTINGS_CONTROLLER := preload("res://scripts/settings_controller.gd")
+var _settings_ctrl := SETTINGS_CONTROLLER.new()
+
+var reduce_motion: bool:
+	get: return _settings_ctrl.reduce_motion
+	set(value): _settings_ctrl.reduce_motion = value
+var sound_muted: bool:
+	get: return _settings_ctrl.sound_muted
+	set(value): _settings_ctrl.sound_muted = value
+var motion_mode: String:
+	get: return _settings_ctrl.motion_mode
+	set(value): _settings_ctrl.motion_mode = value
+var shake_intensity: float:
+	get: return _settings_ctrl.shake_intensity
+	set(value): _settings_ctrl.shake_intensity = value
+var flash_intensity: float:
+	get: return _settings_ctrl.flash_intensity
+	set(value): _settings_ctrl.flash_intensity = value
+var particle_density: float:
+	get: return _settings_ctrl.particle_density
+	set(value): _settings_ctrl.particle_density = value
+var animation_speed: float:
+	get: return _settings_ctrl.animation_speed
+	set(value): _settings_ctrl.animation_speed = value
+var auto_accelerate: bool:
+	get: return _settings_ctrl.auto_accelerate
+	set(value): _settings_ctrl.auto_accelerate = value
+var captions_enabled: bool:
+	get: return _settings_ctrl.captions_enabled
+	set(value): _settings_ctrl.captions_enabled = value
 
 var screen_layer: Control
 var juice: EmberpanJuiceDirector
@@ -484,8 +507,7 @@ func _tweak_bool(identifier: StringName, fallback: bool) -> bool:
 
 
 func _effective_sound_muted() -> bool:
-	return sound_muted or _tweak_bool(&"audio.muted", false)
-
+	return _settings_actions().effective_sound_muted()
 
 func _apply_tweak_live_state() -> void:
 	if screen_layer == null or juice == null:
@@ -1925,70 +1947,31 @@ func _delay(seconds: float) -> void:
 
 
 func _toggle_motion() -> void:
-	var modes := [JUICE_PROFILES.MOTION_FULL, JUICE_PROFILES.MOTION_REDUCED, JUICE_PROFILES.MOTION_MINIMAL]
-	motion_mode = modes[(modes.find(motion_mode) + 1) % modes.size()]
-	reduce_motion = motion_mode != JUICE_PROFILES.MOTION_FULL
-	_apply_tweak_live_state()
-	banner_text = t("settings.motion_enabled", {"mode": t("settings.motion.%s" % motion_mode).to_upper()})
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().toggle_motion()
 
 func _cycle_shake() -> void:
-	shake_intensity = 0.5 if shake_intensity > 0.75 else 0.0 if shake_intensity > 0.1 else 1.0
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().cycle_shake()
 
 func _cycle_flash() -> void:
-	flash_intensity = 0.5 if flash_intensity > 0.75 else 0.0 if flash_intensity > 0.1 else 1.0
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().cycle_flash()
 
 func _cycle_particles() -> void:
-	particle_density = 0.5 if particle_density > 0.75 else 0.0 if particle_density > 0.1 else 1.0
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().cycle_particles()
 
 func _cycle_animation_speed() -> void:
-	animation_speed = 1.5 if animation_speed < 1.25 else 2.0 if animation_speed < 1.75 else 1.0
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().cycle_animation_speed()
 
 func _toggle_acceleration() -> void:
-	auto_accelerate = not auto_accelerate
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().toggle_acceleration()
 
 func _toggle_captions() -> void:
-	captions_enabled = not captions_enabled
-	_apply_tweak_live_state()
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().toggle_captions()
 
 func _intensity_name(value: float) -> String:
-	return t("common.off") if value <= 0.1 else t("common.low") if value < 0.75 else t("common.full")
-
+	return _settings_actions().intensity_name(value)
 
 func _toggle_sound() -> void:
-	sound_muted = not sound_muted
-	_apply_tweak_live_state()
-	if juice != null:
-		if not _effective_sound_muted():
-			juice.play_sfx("click", -8.0)
-	_save_stats()
-	_render_current_screen()
-
+	_settings_actions().toggle_sound()
 
 func _animate_reflow(control: Control, previous_rect: Rect2, target_rect: Rect2, entry_anchor: Vector2) -> void:
 	if debug_fast or suppress_juice or not is_instance_valid(control):
@@ -2534,6 +2517,30 @@ func _kitchen():
 			"consume_tweak_float": Callable(self, "_consume_tweak_float"),
 		})
 	return _kitchen_controller
+
+
+## Settings action owner (scripts/settings_controller.gd): toggles/cycles live
+## there and own the values; this only injects persistence/live/render hooks.
+func _settings_actions():
+	if not _settings_ctrl.hooks_ready:
+		_settings_ctrl.attach({
+			"apply_live": Callable(self, "_apply_tweak_live_state"),
+			"save": Callable(self, "_save_stats"),
+			"render": Callable(self, "_render_current_screen"),
+			"set_banner_text": Callable(self, "_apply_banner_text"),
+			"play_sound_cue": Callable(self, "_play_toggle_sound_cue"),
+			"tweak_bool": Callable(self, "_tweak_bool"),
+		})
+	return _settings_ctrl
+
+
+func _apply_banner_text(text: String) -> void:
+	banner_text = text
+
+
+func _play_toggle_sound_cue() -> void:
+	if juice != null:
+		juice.play_sfx("click", -8.0)
 
 
 func _apply_banner(text: String, color: Color) -> void:
