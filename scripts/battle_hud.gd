@@ -25,6 +25,13 @@ const HERO_PORTRAIT_RECT := Rect2(86, 24, 84, 68)
 const HERO_NEUTRAL_COVER_LEFT_RECT := Rect2(56, 67, 45, 50)
 const HERO_NEUTRAL_COVER_RIGHT_RECT := Rect2(156, 67, 45, 50)
 const PASSIVE_PORTRAIT_BACKDROP_RECT := Rect2(16, 15, 38, 40)
+const GOLD := Color("#FFD36A")
+const HISTORY_PLAYER_DAMAGE_TEXT := Color("#FF3B30")
+const PANTRY_INGREDIENT_ICON_SIZE := 34.0
+const PANTRY_EMBER_ICON_SIZE := 38.0
+const PANTRY_EMBER_ICON_OFFSET := Vector2(-2, -2)
+const HISTORY_TICKET_WIDTH_SCALE := 1.75
+const HISTORY_TICKET_TEXT_NUMBER_GAP := 0.0
 
 var host: Object
 
@@ -179,3 +186,89 @@ func _render_opponent_hand() -> void:
 		var card_y := -card_height * 0.5 - absf(normalized) * OPPONENT_HAND_ARC_RISE
 		host._place_on(hand_display, card_back, Rect2(start_x + index * overlap, card_y, card_width, card_height))
 	host._place_on(hand_display, host._label(str(host.enemy_hand.size()), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(hand_rect.size.x * 0.5 - 18, hand_rect.size.y - 18, 36, 16))
+
+
+## Battle control bar: player mana pool, hero power, end turn, pantry tray and
+## the service history rail. Node names (EndTurnButton, HeroPowerButton,
+## ServiceHistoryButton, BattlePantryPanel) are relied on by layout tests.
+func render_controls(host_object: Object) -> void:
+	host = host_object
+	var power_cost: int = host._tweak_int(&"player.hero_power_cost", 2)
+	var power_armor: int = maxi(0, roundi(host._tweak_int(&"player.hero_power_armor", 2) * host._tweak_float(&"player.armor_gain_multiplier", 1.0)))
+	host._render_player_mana_pool()
+	var hero_power_rect: Rect2 = host._target_battle_zone(&"hero_power")
+	var hero_power_button: Button = host._hero_power_button(power_cost, power_armor, host.hero_power_used or host.player_mana < power_cost or not host._can_take_player_action() or host._has_pending_spell(), hero_power_rect.size.x)
+	hero_power_button.clip_text = true
+	host._place(hero_power_button, hero_power_rect)
+	hero_power_button.z_index = 13
+	var end_turn_button: Button = host._button(host.t("battle.end_turn"), host.end_player_turn, EMBER, not host._can_take_player_action())
+	host._make_button_chromeless(end_turn_button)
+	end_turn_button.clip_text = true
+	end_turn_button.add_theme_font_size_override("font_size", 1)
+	end_turn_button.add_theme_color_override("font_color", Color.TRANSPARENT)
+	host._place(end_turn_button, host._target_battle_zone(&"turn_control"))
+	end_turn_button.name = "EndTurnButton"
+	var turn_frame: TextureRect = host._texture(DB.art("hud_end_turn_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	turn_frame.name = "EndTurnFrame"
+	turn_frame.modulate = Color.WHITE if not end_turn_button.disabled else Color(0.48, 0.44, 0.42, 0.82)
+	host._place_on(end_turn_button, turn_frame, Rect2(Vector2.ZERO, end_turn_button.size))
+	var turn_color: Color = GOLD if not end_turn_button.disabled and not host._has_remaining_player_action() else CREAM if not end_turn_button.disabled else MUTED
+	host._set_font(host._place_hud_label_on(end_turn_button, host.t("battle.end_turn"), 15, 10, turn_color, Rect2(19, 34, end_turn_button.size.x - 38, 30), "EndTurnVisibleLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	end_turn_button.set_meta("end_turn_recommended", not end_turn_button.disabled and not host._has_remaining_player_action())
+	var recommend_end_turn: bool = not end_turn_button.disabled and not host._has_remaining_player_action()
+	if recommend_end_turn:
+		host._apply_end_turn_glow(end_turn_button)
+
+	var pantry_rect: Rect2 = host._target_battle_zone(&"pantry")
+	var pantry_panel: Control = Control.new()
+	pantry_panel.name = "BattlePantryPanel"
+	pantry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host._place(pantry_panel, pantry_rect)
+	host._place_on(pantry_panel, host._texture(DB.art("hud_pantry_tray_frame")), Rect2(Vector2.ZERO, pantry_rect.size))
+	host._set_font(host._place_hud_label_on(pantry_panel, host.t("kitchen.pantry"), 13, 10, CREAM, Rect2(24, 23, pantry_rect.size.x - 48, 22), "PantryTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	host.pantry_ingredient_anchors.clear()
+	var battle_ingredients := ["fungus", "herb", "meat", "ember"]
+	for ingredient_index in range(battle_ingredients.size()):
+		var ingredient_id: String = battle_ingredients[ingredient_index]
+		var well_center := Vector2(41.0 + ingredient_index * 37.0, 77.0)
+		var ingredient_icon: TextureRect = host._texture(DB.art("ingredient_" + ingredient_id))
+		ingredient_icon.name = "PantryIngredient_%s" % ingredient_id
+		ingredient_icon.set_meta("ingredient", ingredient_id)
+		var ingredient_icon_extent: float = PANTRY_EMBER_ICON_SIZE if ingredient_id == "ember" else PANTRY_INGREDIENT_ICON_SIZE
+		var ingredient_icon_size: Vector2 = Vector2.ONE * ingredient_icon_extent
+		var ingredient_icon_offset: Vector2 = PANTRY_EMBER_ICON_OFFSET if ingredient_id == "ember" else Vector2.ZERO
+		host._place_on(pantry_panel, ingredient_icon, Rect2(well_center - ingredient_icon_size * 0.5 + ingredient_icon_offset, ingredient_icon_size))
+		host._set_font(host._place_hud_label_on(pantry_panel, str(int(host.pantry[ingredient_id])), 12, 8, CREAM, Rect2(well_center + Vector2(6, 7), Vector2(23, 18)), "PantryIngredientCount_%s" % ingredient_id, HORIZONTAL_ALIGNMENT_CENTER, 1), L10N.NUMBER_FONT_RESOURCE)
+		host.pantry_ingredient_anchors[ingredient_id] = pantry_rect.position + well_center
+	host._place_hud_label_on(pantry_panel, host.t("battle.deck_discard", {"deck": host.player_deck.size(), "discard": host.player_discard.size()}), 9, 8, TEAL, Rect2(20, 113, pantry_rect.size.x - 40, 18), "PantryDeckDiscardLabel", HORIZONTAL_ALIGNMENT_CENTER, 1)
+	host.pantry_anchor = pantry_rect.position + Vector2(96, 77)
+
+	var history_rect: Rect2 = host._target_battle_zone(&"history_rail")
+	var history_button: Button = host._button("%s  ·  %d" % [host.t("history.heading"), host.history_events.size()], host._open_service_history, COPPER)
+	history_button.name = "ServiceHistoryButton"
+	history_button.tooltip_text = host.t("history.open_tooltip")
+	host._make_button_chromeless(history_button)
+	history_button.text = ""
+	history_button.add_theme_color_override("font_color", Color.TRANSPARENT)
+	host._place(history_button, history_rect)
+	var ticket_width: float = (history_rect.size.x - 9) * HISTORY_TICKET_WIDTH_SCALE
+	host._set_font(host._place_hud_label_on(history_button, str(host.history_events.size()), 13, 8, CREAM, Rect2(4.5 + (ticket_width - 34) * 0.5, 0, 34, 20), "ServiceHistoryCount", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	var visible_history: int = mini(4, host.history_events.size())
+	for ticket_index in range(visible_history):
+		var item: Dictionary = host.history_events[host.history_events.size() - 1 - ticket_index]
+		var ticket_rect: Rect2 = Rect2(4.5, 19 + ticket_index * 66, ticket_width, 58.5)
+		var ticket_frame: TextureRect = host._texture(DB.art("hud_history_ticket_frame"), TextureRect.STRETCH_SCALE)
+		ticket_frame.name = "ServiceHistoryTicket_%d" % ticket_index
+		host._place_on(history_button, ticket_frame, ticket_rect)
+		var item_text_color: Color = HISTORY_PLAYER_DAMAGE_TEXT if bool(item.get("highlight_red", item.get("user_took_damage", false))) else Color.WHITE
+		var event_label: Label = host._place_hud_label_on(ticket_frame, String(item.get("event", "")), 9, 8, item_text_color, Rect2(9, 15, ticket_rect.size.x - 18, 18), "ServiceHistoryEvent_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
+		host._set_font(event_label, L10N.BUTTON_FONT_RESOURCE)
+		var amount: int = int(item.get("value", 0))
+		var amount_label: Label = host._place_hud_label_on(ticket_frame, "%+d" % amount if amount != 0 else "—", 11, 8, Color.WHITE, Rect2(12, 33, ticket_rect.size.x - 24, 18), "ServiceHistoryAmount_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
+		host._set_font(amount_label, L10N.NUMBER_FONT_RESOURCE)
+		var event_line_height: float = event_label.get_theme_font("font").get_height(event_label.get_theme_font_size("font_size"))
+		var amount_line_height: float = amount_label.get_theme_font("font").get_height(amount_label.get_theme_font_size("font_size"))
+		var line_center_distance: float = (event_line_height + amount_line_height) * 0.5 + HISTORY_TICKET_TEXT_NUMBER_GAP
+		var text_group_center_y: float = 32.0
+		event_label.position.y = text_group_center_y - line_center_distance * 0.5 - event_label.size.y * 0.5
+		amount_label.position.y = text_group_center_y + line_center_distance * 0.5 - amount_label.size.y * 0.5

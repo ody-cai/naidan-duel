@@ -45,7 +45,11 @@
 - `scripts/kitchen_view.gd`（`NaidanKitchenView`）：厨房界面整块拆出的组件，`render(host)` 在宿主 `screen_layer` 上建构并写回 `recipe_anchors` / `reward_anchors` / `pantry_anchor`（果汁坐标不变）。`card_game.gd` 的 `_render_kitchen()` 只剩一行 `_kitchen_view.render(self)`。
 - `scripts/battle_hud.gd`（`NaidanBattleHud`）：战斗顶部 HUD（对手手牌/牌库、双方英雄台、回合横幅、法力槽、被动徽章），`render_top_status(host)`；节点仍直接加在宿主 `screen_layer` 上，并写回 `enemy_hero_button/enemy_hero_anchor/player_hero_control/player_hero_anchor`。
 - `scripts/battle_field_view.gd`（`NaidanBattleFieldView`）：手牌 `render_hand(host)`、场面 `render_board_row(host, board, friendly)`、玩家牌库 `render_player_deck(host)`；写回 `card_nodes_by_uid` / `unit_nodes_by_uid` / `visual_hand_positions` / `visual_unit_rects`。
-- 尚未做：`card_game.gd` 仍约 5570 行。**每次 `_render_battle()` 仍是全量重建（节点复用 / 增量更新未做）**；`_render_battle_controls`、服务记录/暂停弹层、标题/路线/结算/教程/设置弹层仍在 `card_game.gd`；组件通过 `host` 回调宿主，不是独立场景。
+- `scripts/overlay_view.gd`（`NaidanOverlayView`）：服务记录对话框（`render_service_history`）与暂停菜单（`render_pause`）。
+- `scripts/screens_view.gd`（`NaidanScreensView`）：路线选择（`render_route`）与结算（`render_end`）。
+- `scripts/title_view.gd`（`NaidanTitleView`）：标题界面（`render`），含开局动画钩子 `_title_entrance`、继续/开始/本地战绩/设置按钮与焦点游标。
+- `battle_hud.gd` 追加 `render_controls(host)`：玩家法力池、英雄技能、结束回合、储藏室托盘、服务记录轨道。
+- 尚未做：`card_game.gd` 约 5170 行。**每次 `_render_battle()` 仍是全量重建（节点复用 / 增量更新未做）**；牌库弹层、设置/规则/本地战绩弹层与教程仍由 `card_game.gd` 或外部类渲染；组件通过 `host` 回调宿主，不是独立场景。
 
 ## 背景资料
 

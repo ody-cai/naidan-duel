@@ -207,6 +207,12 @@ const BATTLE_HUD := preload("res://scripts/battle_hud.gd")
 var _battle_hud := BATTLE_HUD.new()
 const FIELD_VIEW := preload("res://scripts/battle_field_view.gd")
 var _field_view := FIELD_VIEW.new()
+const OVERLAY_VIEW := preload("res://scripts/overlay_view.gd")
+var _overlay_view := OVERLAY_VIEW.new()
+const SCREENS_VIEW := preload("res://scripts/screens_view.gd")
+var _screens_view := SCREENS_VIEW.new()
+const TITLE_VIEW := preload("res://scripts/title_view.gd")
+var _title_view := TITLE_VIEW.new()
 
 
 ## Battle resolution (effects, combat, harvest, draw) lives in
@@ -3435,155 +3441,8 @@ func _present_modal(parent: Control, start_index: int, key: String) -> Control:
 
 
 func _render_title() -> void:
-	_clear_ui()
-	_add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
-	var background := screen_layer.get_child(screen_layer.get_child_count() - 1) as Control
-	var entering := last_rendered_screen != "title"
-	if entering and _motion_full():
-		_title_entrance_msec = -1
-	# Re-renders during the entrance (e.g. a leaderboard sync) continue the choreography instead of skipping it.
-	var animate := _motion_full() and (_title_entrance_msec == -1 or Time.get_ticks_msec() - _title_entrance_msec < 1500)
-	if _motion_full() and background != null:
-		# Slow breathing push-in keeps the kitchen alive behind the menu.
-		background.pivot_offset = BATTLE_LAYOUT.DESIGN_SIZE * 0.5
-		var drift := background.create_tween().set_loops()
-		drift.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		drift.tween_property(background, "scale", Vector2(1.035, 1.035), 9.0)
-		drift.tween_property(background, "scale", Vector2.ONE, 9.0)
-	var shade := ColorRect.new()
-	shade.color = _shade_color(Color("#85100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_layer.add_child(shade)
-	# Candle and hearth light pools painted back over the shade.
-	for light: Array in [
-		[Rect2(470, 60, 310, 190), Color("#FFB45A"), 0.34],
-		[Rect2(1030, 170, 150, 170), Color("#FFB04A"), 0.42],
-		[Rect2(90, 300, 260, 230), Color("#FF8A2E"), 0.5],
-		[Rect2(220, 360, 190, 130), Color("#FF9A3C"), 0.38],
-	]:
-		var glow := TAVERN.CandleGlow.new()
-		glow.color = light[1]
-		glow.intensity = light[2]
-		glow.animate = _motion_full()
-		_place(glow, light[0])
-	# Soft top and bottom scrims keep the lockup and the footer legible over busy kitchen art.
-	_place(_vertical_scrim(Color(INK, 0.72), Color(INK, 0.0)), Rect2(0, 0, 1280, 300))
-	_place(_vertical_scrim(Color(INK, 0.0), Color(INK, 0.78)), Rect2(0, 560, 1280, 160))
-	if not reduce_motion and motion_mode != JUICE_PROFILES.MOTION_MINIMAL and particle_density > 0.0:
-		var embers := TAVERN.make_embers(Rect2(150, 400, 250, 50), maxi(4, roundi(22 * particle_density)))
-		screen_layer.add_child(embers)
-		var motes := TAVERN.make_embers(Rect2(440, 180, 420, 300), maxi(3, roundi(14 * particle_density)), Color("#E9D7FF"), 7.0, Vector2(4, 12), Vector2(0.25, 0.6), -1.0)
-		motes.spread = 180.0
-		screen_layer.add_child(motes)
+	_title_view.render(self)
 
-	# Hanging START sign; its chains are a separate node placed before the lockup so they disappear
-	# behind the logo while the sign itself stays in front.
-	var start_button := _button(t("title.start"), start_new_run, EMBER)
-	start_button.name = "TitleStartButton"
-	start_button.set_meta("juice_preserve_position", true)
-	_plaque(start_button, "sign", TAVERN.BRASS, 26)
-	start_button.add_theme_color_override("font_color", Color("#FFE3A0"))
-	start_button.position = Vector2(470, 262)
-	start_button.size = Vector2(340, 86)
-	var chains := TAVERN.SignChains.new()
-	chains.target = start_button
-	chains.chain_height = 150.0
-	_place(chains, Rect2(start_button.position, start_button.size))
-	var sway := TAVERN.SwayDriver.new()
-	sway.amplitude = 0.012 if _motion_full() else 0.0
-	sway.initial_swing = 0.05 if animate else 0.0
-	start_button.add_child(sway)
-
-	var title := _label(t("title.heading"), 74, Color("#FFE8B4"), HORIZONTAL_ALIGNMENT_CENTER)
-	title.name = "TitleHeading"
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_set_font(title, L10N.TITLE_FONT_RESOURCE)
-	title.add_theme_color_override("font_outline_color", Color("#1A0A12"))
-	title.add_theme_constant_override("outline_size", 10)
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.62))
-	title.add_theme_constant_override("shadow_offset_x", 0)
-	title.add_theme_constant_override("shadow_offset_y", 6)
-	title.add_theme_constant_override("shadow_outline_size", 14)
-	_fit_label_width(title, 1040.0, 52)
-	_place(title, Rect2(120, 58, 1040, 104))
-	if _motion_full():
-		title.material = TAVERN.shine_material(title.size, 5.5)
-	var ribbon_start_index := screen_layer.get_child_count()
-	_place_title_subtitle(t("title.subtitle"), 172.0)
-	var ribbon_parts := screen_layer.get_children().slice(ribbon_start_index)
-	_place(start_button, Rect2(470, 262, 340, 86))
-	_fit_plaque_text(start_button, 26, 16, 34.0)
-	start_button.pivot_offset = Vector2(170, -150)
-
-	# Secondary actions: wooden plates nailed to the front of the counter.
-	var plates: Array[Button] = []
-	var leaderboard_button := _button(t("title.leaderboard"), _open_leaderboard, TEAL)
-	leaderboard_button.name = "TitleLeaderboardButton"
-	plates.append(leaderboard_button)
-	var settings_button := _button(t("title.settings"), func(): settings_open = true; _render_current_screen(), COPPER)
-	settings_button.name = "TitleSettingsButton"
-	plates.append(settings_button)
-	for plate_index in range(plates.size()):
-		var plate := plates[plate_index]
-		_plaque(plate, "plate", TAVERN.BRASS, 16)
-		_place(plate, Rect2(427 + plate_index * 222, 612, 204, 48))
-		_fit_plaque_text(plate, 16, 11, 26.0)
-
-	# A suspended run adds a wide plate above the two small ones; without a
-	# valid save the title screen is unchanged.
-	var continue_button: Button = null
-	if has_resumable_run():
-		continue_button = _button(t("title.continue"), continue_run, EMBER)
-		continue_button.name = "TitleContinueButton"
-		_plaque(continue_button, "plate", TAVERN.BRASS, 16)
-		_place(continue_button, Rect2(427, 556, 426, 48))
-		_fit_plaque_text(continue_button, 16, 12, 28.0)
-		continue_button.pivot_offset = Vector2(213, 24)
-
-	var licenses := _button(t("ui.open_source_licenses"), OpenSourceLicenses.open.bind(self), COPPER)
-	licenses.name = "OpenSourceLicensesButton"
-	licenses.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-	_style_title_quiet(licenses, 12, 6, false)
-	_place(licenses, Rect2(16, 684, 200, 28))
-	var hints := _place_input_hints(Rect2(440, 678, 400, 30))
-
-	var menu_items: Array[Button] = [start_button]
-	if continue_button != null:
-		menu_items.append(continue_button)
-	menu_items.append_array(plates)
-	var cursor := TAVERN.SelectionBrackets.new()
-	cursor.reduce_motion = not _motion_full()
-	screen_layer.add_child(cursor)
-	var focus_target: Button = continue_button if continue_button != null else start_button
-	cursor.snap_to(focus_target)
-	_title_cursor = cursor
-	for item: Button in menu_items:
-		item.focus_entered.connect(func():
-			if is_instance_valid(cursor):
-				cursor.target = item
-		)
-		item.mouse_entered.connect(func():
-			if not item.has_focus() and not (leaderboard_open or settings_open or rules_open):
-				item.grab_focus()
-		)
-	cursor.visible = not (leaderboard_open or settings_open or rules_open)
-
-	if animate:
-		_title_entrance(title, ribbon_parts, start_button, plates, [licenses, hints])
-
-	if leaderboard_open:
-		_render_leaderboard_overlay()
-	elif rules_open:
-		_render_rules_overlay()
-	elif settings_open:
-		_render_settings_overlay()
-	else:
-		_defer_focus(focus_target)
-	_post_render()
-
-
-## Staggered title entrance: logo drops and settles, the sign swings down on its chains, plates rise.
 func _title_entrance(title: Control, ribbon_parts: Array, sign: Control, plates: Array[Button], extras: Array) -> void:
 	var title_rest := title.position
 	title.position = title_rest + Vector2(0, -56)
@@ -4050,34 +3909,7 @@ func _settings_row(parent: Control, rect: Rect2, key: String, value_text: String
 
 
 func _render_pause_overlay() -> void:
-	if not pause_open:
-		return
-	var overlay := Control.new()
-	overlay.name = "PauseOverlay"
-	overlay.z_index = PAUSE_MODAL_Z_INDEX
-	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_layer.add_child(overlay)
-	if settings_open:
-		_render_settings_overlay(overlay)
-		return
-
-	_modal_backdrop(overlay, Color(MODAL_MASK, 0.45), "pause")
-	var start_index := overlay.get_child_count()
-	var pause_rect := _centered_safe_modal_rect(Vector2(500, 372))
-	_modal_panel_on(overlay, pause_rect, COPPER)
-	_heading(overlay, t("pause.heading"), 38, CREAM, Rect2(pause_rect.position + Vector2(40, 36), Vector2(420, 58)), HORIZONTAL_ALIGNMENT_CENTER)
-	_place_on(overlay, _label(t("pause.resume_hint"), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(pause_rect.position + Vector2(40, 96), Vector2(420, 28)))
-	var resign_button := _button(t("pause.resign"), _resign_run, CRIMSON)
-	resign_button.name = "PauseResignButton"
-	_place_plaque_on(overlay, resign_button, Rect2(pause_rect.position + Vector2(70, 168), Vector2(360, 56)), "plate", CRIMSON, 18)
-	var pause_settings_button := _button(t("title.settings"), _open_pause_settings, COPPER)
-	pause_settings_button.name = "PauseSettingsButton"
-	_place_plaque_on(overlay, pause_settings_button, Rect2(pause_rect.position + Vector2(70, 240), Vector2(360, 56)), "plate", TAVERN.BRASS, 18)
-	_present_modal(overlay, start_index, "pause")
-	_defer_focus(pause_settings_button)
-
+	_overlay_view.render_pause(self)
 
 func _render_battle() -> void:
 	prior_hand_positions = visual_hand_positions.duplicate()
@@ -4708,86 +4540,7 @@ func _spread_hand_neighbors(uid: int, entered: bool) -> void:
 
 
 func _render_battle_controls() -> void:
-	var power_cost := _tweak_int(&"player.hero_power_cost", 2)
-	var power_armor := maxi(0, roundi(_tweak_int(&"player.hero_power_armor", 2) * _tweak_float(&"player.armor_gain_multiplier", 1.0)))
-	_render_player_mana_pool()
-	var hero_power_rect := _target_battle_zone(&"hero_power")
-	var hero_power_button := _hero_power_button(power_cost, power_armor, hero_power_used or player_mana < power_cost or not _can_take_player_action() or _has_pending_spell(), hero_power_rect.size.x)
-	hero_power_button.clip_text = true
-	_place(hero_power_button, hero_power_rect)
-	hero_power_button.z_index = 13
-	var end_turn_button := _button(t("battle.end_turn"), end_player_turn, EMBER, not _can_take_player_action())
-	_make_button_chromeless(end_turn_button)
-	end_turn_button.clip_text = true
-	end_turn_button.add_theme_font_size_override("font_size", 1)
-	end_turn_button.add_theme_color_override("font_color", Color.TRANSPARENT)
-	_place(end_turn_button, _target_battle_zone(&"turn_control"))
-	end_turn_button.name = "EndTurnButton"
-	var turn_frame := _texture(DB.art("hud_end_turn_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	turn_frame.name = "EndTurnFrame"
-	turn_frame.modulate = Color.WHITE if not end_turn_button.disabled else Color(0.48, 0.44, 0.42, 0.82)
-	_place_on(end_turn_button, turn_frame, Rect2(Vector2.ZERO, end_turn_button.size))
-	var turn_color := GOLD if not end_turn_button.disabled and not _has_remaining_player_action() else CREAM if not end_turn_button.disabled else MUTED
-	_set_font(_place_hud_label_on(end_turn_button, t("battle.end_turn"), 15, 10, turn_color, Rect2(19, 34, end_turn_button.size.x - 38, 30), "EndTurnVisibleLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
-	end_turn_button.set_meta("end_turn_recommended", not end_turn_button.disabled and not _has_remaining_player_action())
-	var recommend_end_turn := not end_turn_button.disabled and not _has_remaining_player_action()
-	if recommend_end_turn:
-		_apply_end_turn_glow(end_turn_button)
-
-	var pantry_rect := _target_battle_zone(&"pantry")
-	var pantry_panel := Control.new()
-	pantry_panel.name = "BattlePantryPanel"
-	pantry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(pantry_panel, pantry_rect)
-	_place_on(pantry_panel, _texture(DB.art("hud_pantry_tray_frame")), Rect2(Vector2.ZERO, pantry_rect.size))
-	_set_font(_place_hud_label_on(pantry_panel, t("kitchen.pantry"), 13, 10, CREAM, Rect2(24, 23, pantry_rect.size.x - 48, 22), "PantryTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
-	pantry_ingredient_anchors.clear()
-	var battle_ingredients := ["fungus", "herb", "meat", "ember"]
-	for ingredient_index in range(battle_ingredients.size()):
-		var ingredient_id: String = battle_ingredients[ingredient_index]
-		var well_center := Vector2(41.0 + ingredient_index * 37.0, 77.0)
-		var ingredient_icon := _texture(DB.art("ingredient_" + ingredient_id))
-		ingredient_icon.name = "PantryIngredient_%s" % ingredient_id
-		ingredient_icon.set_meta("ingredient", ingredient_id)
-		var ingredient_icon_extent := PANTRY_EMBER_ICON_SIZE if ingredient_id == "ember" else PANTRY_INGREDIENT_ICON_SIZE
-		var ingredient_icon_size := Vector2.ONE * ingredient_icon_extent
-		var ingredient_icon_offset := PANTRY_EMBER_ICON_OFFSET if ingredient_id == "ember" else Vector2.ZERO
-		_place_on(pantry_panel, ingredient_icon, Rect2(well_center - ingredient_icon_size * 0.5 + ingredient_icon_offset, ingredient_icon_size))
-		_set_font(_place_hud_label_on(pantry_panel, str(int(pantry[ingredient_id])), 12, 8, CREAM, Rect2(well_center + Vector2(6, 7), Vector2(23, 18)), "PantryIngredientCount_%s" % ingredient_id, HORIZONTAL_ALIGNMENT_CENTER, 1), L10N.NUMBER_FONT_RESOURCE)
-		pantry_ingredient_anchors[ingredient_id] = pantry_rect.position + well_center
-	_place_hud_label_on(pantry_panel, t("battle.deck_discard", {"deck": player_deck.size(), "discard": player_discard.size()}), 9, 8, TEAL, Rect2(20, 113, pantry_rect.size.x - 40, 18), "PantryDeckDiscardLabel", HORIZONTAL_ALIGNMENT_CENTER, 1)
-	pantry_anchor = pantry_rect.position + Vector2(96, 77)
-
-	var history_rect := _target_battle_zone(&"history_rail")
-	var history_button := _button("%s  ·  %d" % [t("history.heading"), history_events.size()], _open_service_history, COPPER)
-	history_button.name = "ServiceHistoryButton"
-	history_button.tooltip_text = t("history.open_tooltip")
-	_make_button_chromeless(history_button)
-	history_button.text = ""
-	history_button.add_theme_color_override("font_color", Color.TRANSPARENT)
-	_place(history_button, history_rect)
-	var ticket_width := (history_rect.size.x - 9) * HISTORY_TICKET_WIDTH_SCALE
-	_set_font(_place_hud_label_on(history_button, str(history_events.size()), 13, 8, CREAM, Rect2(4.5 + (ticket_width - 34) * 0.5, 0, 34, 20), "ServiceHistoryCount", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
-	var visible_history := mini(4, history_events.size())
-	for ticket_index in range(visible_history):
-		var item: Dictionary = history_events[history_events.size() - 1 - ticket_index]
-		var ticket_rect := Rect2(4.5, 19 + ticket_index * 66, ticket_width, 58.5)
-		var ticket_frame := _texture(DB.art("hud_history_ticket_frame"), TextureRect.STRETCH_SCALE)
-		ticket_frame.name = "ServiceHistoryTicket_%d" % ticket_index
-		_place_on(history_button, ticket_frame, ticket_rect)
-		var item_text_color := HISTORY_PLAYER_DAMAGE_TEXT if bool(item.get("highlight_red", item.get("user_took_damage", false))) else Color.WHITE
-		var event_label := _place_hud_label_on(ticket_frame, String(item.get("event", "")), 9, 8, item_text_color, Rect2(9, 15, ticket_rect.size.x - 18, 18), "ServiceHistoryEvent_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
-		_set_font(event_label, L10N.BUTTON_FONT_RESOURCE)
-		var amount := int(item.get("value", 0))
-		var amount_label := _place_hud_label_on(ticket_frame, "%+d" % amount if amount != 0 else "—", 11, 8, Color.WHITE, Rect2(12, 33, ticket_rect.size.x - 24, 18), "ServiceHistoryAmount_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
-		_set_font(amount_label, L10N.NUMBER_FONT_RESOURCE)
-		var event_line_height := event_label.get_theme_font("font").get_height(event_label.get_theme_font_size("font_size"))
-		var amount_line_height := amount_label.get_theme_font("font").get_height(amount_label.get_theme_font_size("font_size"))
-		var line_center_distance := (event_line_height + amount_line_height) * 0.5 + HISTORY_TICKET_TEXT_NUMBER_GAP
-		var text_group_center_y := 32.0
-		event_label.position.y = text_group_center_y - line_center_distance * 0.5 - event_label.size.y * 0.5
-		amount_label.position.y = text_group_center_y + line_center_distance * 0.5 - amount_label.size.y * 0.5
-
+	_battle_hud.render_controls(self)
 
 func _render_player_mana_pool() -> void:
 	var mana_rect := _target_battle_zone(&"player_mana")
@@ -4843,105 +4596,7 @@ func _close_service_history() -> void:
 
 
 func _render_service_history_dialog() -> void:
-	var overlay := Control.new()
-	overlay.name = "ServiceHistoryDialog"
-	overlay.z_index = 150
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_layer.add_child(overlay)
-
-	_modal_backdrop(overlay, Color(MODAL_MASK, 0.35), "history")
-	if _presented_modal != "history" and not debug_fast:
-		overlay.modulate.a = 0.0
-		overlay.create_tween().tween_property(overlay, "modulate:a", 1.0, 0.2)
-
-	var dialog_rect := _centered_safe_modal_rect(Vector2(780, 580))
-	_board_on(overlay, dialog_rect, COPPER, true, "ServiceHistoryBoard")
-	_heading(overlay, t("history.heading"), 30, CREAM, Rect2(dialog_rect.position + Vector2(50, 21), Vector2(680, 44)), HORIZONTAL_ALIGNMENT_CENTER)
-	_place_on(overlay, _label(t("history.dialog_summary", {"count": history_events.size()}), 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(dialog_rect.position + Vector2(50, 62), Vector2(680, 24)))
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	_place_on(overlay, header, Rect2(dialog_rect.position + Vector2(42, 94), Vector2(696, 26)))
-	var number_header := _label(t("history.column.number"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	number_header.custom_minimum_size.x = 34.0
-	header.add_child(number_header)
-	var source_header := _label(t("history.column.source"), 10, MUTED)
-	source_header.custom_minimum_size.x = 150.0
-	header.add_child(source_header)
-	var event_header := _label(t("history.column.result"), 10, MUTED)
-	event_header.custom_minimum_size.x = 176.0
-	header.add_child(event_header)
-	var target_header := _label(t("history.column.target"), 10, MUTED)
-	target_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(target_header)
-	var value_header := _label(t("history.column.value"), 10, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	value_header.custom_minimum_size.x = 64.0
-	header.add_child(value_header)
-
-	var scroll := ScrollContainer.new()
-	scroll.name = "ServiceHistoryScroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.follow_focus = true
-	_place_on(overlay, scroll, Rect2(dialog_rect.position + Vector2(42, 122), Vector2(696, 370)))
-
-	var rows := VBoxContainer.new()
-	rows.name = "ServiceHistoryRows"
-	rows.custom_minimum_size.x = 676.0
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", 6)
-	scroll.add_child(rows)
-
-	if history_events.is_empty():
-		var empty := _label(t("history.empty"), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-		empty.custom_minimum_size = Vector2(676, 110)
-		rows.add_child(empty)
-	else:
-		for index in range(history_events.size()):
-			var item: Dictionary = history_events[index]
-			var item_color: Color = item.get("color", MUTED)
-			var row := PanelContainer.new()
-			row.custom_minimum_size = Vector2(676, 54)
-			row.tooltip_text = String(item.get("detail", ""))
-			row.add_theme_stylebox_override("panel", _style(Color(0.10, 0.055, 0.13, 0.96), Color(item_color, 0.55), 1, 9))
-			rows.add_child(row)
-
-			var columns := HBoxContainer.new()
-			columns.add_theme_constant_override("separation", 10)
-			row.add_child(columns)
-			var number := _label("%02d" % (index + 1), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-			number.custom_minimum_size.x = 34.0
-			columns.add_child(number)
-			var source := _label(String(item.get("source", "")), 12, item_color)
-			source.custom_minimum_size.x = 150.0
-			source.autowrap_mode = TextServer.AUTOWRAP_OFF
-			source.clip_text = true
-			source.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			columns.add_child(source)
-			var result := _label(String(item.get("event", "")), 12, item_color)
-			result.custom_minimum_size.x = 176.0
-			result.autowrap_mode = TextServer.AUTOWRAP_OFF
-			result.clip_text = true
-			result.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			columns.add_child(result)
-			var target := _label(String(item.get("target", "")), 12, CREAM)
-			target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			target.autowrap_mode = TextServer.AUTOWRAP_OFF
-			target.clip_text = true
-			target.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			columns.add_child(target)
-			var amount := int(item.get("value", 0))
-			var value := _label("%+d" % amount if amount != 0 else "—", 12, item_color, HORIZONTAL_ALIGNMENT_RIGHT)
-			value.custom_minimum_size.x = 64.0
-			columns.add_child(value)
-		scroll.set_deferred("scroll_vertical", 1000000)
-
-	var close_button := _button(t("common.done_escape"), _close_service_history, TEAL)
-	close_button.name = "CloseServiceHistoryButton"
-	_place_plaque_on(overlay, close_button, Rect2(dialog_rect.position + Vector2(180, 512), Vector2(420, 48)), "plate", TEAL, 17)
-	close_button.call_deferred("grab_focus")
-
+	_overlay_view.render_service_history(self)
 
 func _render_kitchen() -> void:
 	_kitchen_view.render(self)
@@ -5069,23 +4724,7 @@ func _render_deck_overlay() -> void:
 
 
 func _render_route() -> void:
-	_clear_ui()
-	_add_background(DB.art("kitchen_break"), Color("#AFFFFFFF"))
-	var shade := ColorRect.new()
-	shade.color = _shade_color(Color("#8A100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_layer.add_child(shade)
-	var route_seal := _texture(DB.art("juice_encounter_seal"))
-	route_seal.modulate = Color(1, 1, 1, 0.3)
-	_place(route_seal, Rect2(594, 22, 92, 92))
-	_heading(screen_layer, t("route.choose_second_course"), 37, CREAM, Rect2(220, 38, 840, 56), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_label(t("route.description"), 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(280, 91, 720, 32))
-	_render_route_card("mold_monarch", Rect2(110, 143, 500, 500), t("route.cold_cellar.name"), t("route.cold_cellar.description"))
-	_render_route_card("ember_butcher", Rect2(670, 143, 500, 500), t("route.smokehouse.name"), t("route.smokehouse.description"))
-	_render_pause_overlay()
-	_post_render()
-
+	_screens_view.render_route(self)
 
 func _render_route_card(encounter_id: String, rect: Rect2, route_name: String, description: String) -> void:
 	var encounter := DB.encounter(encounter_id)
@@ -5124,51 +4763,8 @@ func _render_route_card(encounter_id: String, rect: Rect2, route_name: String, d
 
 
 func _render_end() -> void:
-	_clear_ui()
-	_add_background(DB.art("title_kitchen"), Color("#ADFFFFFF"))
-	var shade := ColorRect.new()
-	shade.color = _shade_color(Color("#7F100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_layer.add_child(shade)
-	var victory := run_result == "victory"
-	var headline := t("end.victory.headline" if victory else "end.defeat.headline")
-	var color := TEAL if victory else CRIMSON
-	var headline_label := _place_display_on(screen_layer, _display_label(headline, L10N.TITLE_FONT_RESOURCE, 44, Color("#FFE8B4"), HORIZONTAL_ALIGNMENT_CENTER, 8), Rect2(180, 26, 920, 64), 28)
-	headline_label.add_theme_color_override("font_outline_color", Color("#1A0A12"))
-	headline_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	headline_label.add_theme_constant_override("shadow_offset_y", 4)
-	headline_label.add_theme_constant_override("shadow_outline_size", 10)
-	if _motion_full():
-		headline_label.material = TAVERN.shine_material(headline_label.size, 4.5)
-	if victory:
-		_render_victory_legendary_showcase()
-	_board_on(screen_layer, Rect2(30, 136, 382, 550), color, false, "RunLedgerBoard")
-	_heading(screen_layer, t("end.run_ledger"), 24, CREAM, Rect2(54, 148, 334, 32), HORIZONTAL_ALIGNMENT_CENTER)
-	var stars := TAVERN.StarRow.new()
-	stars.earned = _battles_cleared(victory)
-	stars.total = 3
-	_place(stars, Rect2(151, 184, 140, 24))
-	_place(_label(player_name, 12, TEAL, HORIZONTAL_ALIGNMENT_CENTER), Rect2(54, 207, 334, 17))
-	var score_label := _place_display_on(screen_layer, _display_label("%d" % last_run_score, L10N.NUMBER_FONT_RESOURCE, 48, color, HORIZONTAL_ALIGNMENT_CENTER, 4), Rect2(54, 222, 334, 50), 32)
-	score_label.add_theme_color_override("font_shadow_color", Color(color, 0.45))
-	score_label.add_theme_constant_override("shadow_outline_size", 12)
-	score_label.add_theme_constant_override("shadow_offset_y", 0)
-	_place(_label(t("end.final_score"), 12, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(54, 274, 334, 20))
-	_reveal_run_result(score_label, stars)
-	var route_text := t("route.cold_cellar.name") if selected_route == "mold_monarch" else t("route.smokehouse.name") if selected_route == "ember_butcher" else t("end.route_not_reached")
-	var summary := t("end.summary", {"battles": _battles_cleared(victory), "precise": precise_kills, "ruined": overkills, "dishes": dishes_cooked, "health": player_health, "maximum": player_max_health, "cards": run_deck.size(), "route": route_text, "streak": lifetime.best_streak})
-	_render_end_summary_table(summary, Rect2(68, 300, 306, 214))
-	_place(_label(t("end.local_score_saved"), 12, TEAL, HORIZONTAL_ALIGNMENT_CENTER), Rect2(60, 510, 322, 24))
-	var again := _place_plaque_on(screen_layer, _button(t("end.run_again"), start_new_run, EMBER), Rect2(64, 548, 314, 52), "plate", GOLD, 18)
-	again.add_theme_color_override("font_color", Color("#FFE3A0"))
-	_place_plaque_on(screen_layer, _button(t("end.return_title"), show_title, TEAL), Rect2(64, 612, 314, 44), "plate", TEAL, 16)
+	_screens_view.render_end(self)
 
-	_render_leaderboards(Rect2(430, 136, 820, 550), true)
-	_post_render()
-
-
-## Result reveal: the score ticks up from zero and the earned stars pop in one after another.
 func _reveal_run_result(score_label: Label, stars: Control) -> void:
 	if last_rendered_screen != "end":
 		_result_reveal_msec = Time.get_ticks_msec()
