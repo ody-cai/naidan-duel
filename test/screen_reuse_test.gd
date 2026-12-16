@@ -94,8 +94,7 @@ func _run() -> void:
 	_expect(_by_persist_name(game, "shade") == battle_shade, "battle shade instance is reused on re-render")
 	_expect(_child_ids(_persistent_children(game, "lights")) == battle_light_ids, "battle candle glows are reused on re-render")
 	var end_turn_after: Node = game.screen_layer.find_child("EndTurnButton", true, false)
-	_expect(end_turn_after != null and end_turn_after != end_turn_before, "gameplay nodes are rebuilt on re-render")
-	_expect(not is_instance_valid(end_turn_before), "the previous gameplay nodes are freed")
+	_expect(end_turn_after != null and end_turn_after == end_turn_before, "unchanged control bar nodes are reused on re-render")
 	_expect(game.screen_layer.get_child_count() <= children_before + 1, "re-render does not accumulate backdrop nodes")
 
 	# --- HUD incremental update: a state change rebuilds the HUD, then it is reused again ---
@@ -109,6 +108,35 @@ func _run() -> void:
 	game._render_battle()
 	await process_frame
 	_expect(game.screen_layer.find_child("EnemyHeroStation", true, false) == enemy_station_after, "a second unchanged render reuses the rebuilt HUD")
+
+	# --- hand / board / controls incremental update ---
+	game._render_battle()
+	await process_frame
+	var hand_uid: int = int(game.player_hand[0].uid)
+	var unit_uid: int = int(game.enemy_board[0].uid)
+	var hand_node_before: Node = game.card_nodes_by_uid.get(hand_uid)
+	var unit_node_before: Node = game.unit_nodes_by_uid.get(unit_uid)
+	var controls_before: Node = game.screen_layer.find_child("EndTurnButton", true, false)
+	_expect(hand_node_before != null and unit_node_before != null and controls_before != null, "hand, unit and control nodes exist before the reuse checks")
+	game._render_battle()
+	await process_frame
+	_expect(game.card_nodes_by_uid.get(hand_uid) == hand_node_before and is_instance_valid(hand_node_before), "hand card node is reused when the hand is unchanged")
+	_expect(game.unit_nodes_by_uid.get(unit_uid) == unit_node_before and is_instance_valid(unit_node_before), "board unit node is reused when its state is unchanged")
+	_expect(game.screen_layer.find_child("EndTurnButton", true, false) == controls_before and is_instance_valid(controls_before), "control bar is reused when its state is unchanged")
+	_expect(game.visual_hand_positions.has(hand_uid) and game.visual_unit_rects.has(unit_uid), "visual maps are restored for reused hand and board nodes")
+
+	game.player_mana = 0
+	game._render_battle()
+	await process_frame
+	_expect(game.card_nodes_by_uid.get(hand_uid) != hand_node_before, "a mana change rebuilds the hand (affordability frames)")
+	_expect(not is_instance_valid(hand_node_before), "old hand nodes are freed after a rebuild")
+	_expect(game.screen_layer.find_child("EndTurnButton", true, false) != controls_before, "a mana change rebuilds the control bar")
+	_expect(game.unit_nodes_by_uid.get(unit_uid) == unit_node_before, "the board stays reused while units are unchanged")
+
+	game.enemy_board[0].health -= 1
+	game._render_battle()
+	await process_frame
+	_expect(game.unit_nodes_by_uid.get(unit_uid) != unit_node_before and not is_instance_valid(unit_node_before), "a unit stat change rebuilds the board row")
 
 	# --- kitchen: its own backdrop, reused on reward/cook re-renders ---
 	game._enter_kitchen()

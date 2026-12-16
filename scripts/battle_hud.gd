@@ -229,8 +229,28 @@ func _render_opponent_hand() -> void:
 ## Battle control bar: player mana pool, hero power, end turn, pantry tray and
 ## the service history rail. Node names (EndTurnButton, HeroPowerButton,
 ## ServiceHistoryButton, BattlePantryPanel) are relied on by layout tests.
+func _controls_signature() -> String:
+	return var_to_str([
+		String(host.active_layout_profile), int(host.player_mana), int(host.player_max_mana), bool(host.hero_power_used),
+		bool(host._can_take_player_action()), bool(host._has_pending_spell()), bool(host._has_remaining_player_action()),
+		int(host._tweak_int(&"player.hero_power_cost", 2)), int(host._tweak_int(&"player.hero_power_armor", 2)),
+		str(host.pantry), int(host.player_deck.size()), int(host.player_discard.size()),
+		str(host.history_events), String(host.motion_mode), bool(host._tweak_bool(&"ui.show_damage_predictions", true)),
+		str(host.pending_action),
+	])
+
+
+
 func render_controls(host_object: Object) -> void:
 	host = host_object
+	var signature := _controls_signature()
+	var existing: Node = host._persistent_node("controls")
+	if existing != null and String(existing.get_meta("signature", "")) == signature:
+		host._reorder_persistent_group("controls")
+		return
+	if existing != null:
+		host._free_persistent_group("controls")
+	var controls_start_index: int = host.screen_layer.get_child_count()
 	var power_cost: int = host._tweak_int(&"player.hero_power_cost", 2)
 	var power_armor: int = maxi(0, roundi(host._tweak_int(&"player.hero_power_armor", 2) * host._tweak_float(&"player.armor_gain_multiplier", 1.0)))
 	host._render_player_mana_pool()
@@ -310,3 +330,5 @@ func render_controls(host_object: Object) -> void:
 		var text_group_center_y: float = 32.0
 		event_label.position.y = text_group_center_y - line_center_distance * 0.5 - event_label.size.y * 0.5
 		amount_label.position.y = text_group_center_y + line_center_distance * 0.5 - amount_label.size.y * 0.5
+	host._tag_persistent_since("controls", signature, controls_start_index)
+

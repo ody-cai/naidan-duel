@@ -2593,6 +2593,31 @@ func _tag_persistent(node: Node, node_name: String) -> Node:
 	node.set_meta("persist_screen", screen_name)
 	return node
 
+## Frees every persistent node of a group for the current screen (used when a
+## component's state signature changed and its nodes must be rebuilt).
+func _free_persistent_group(group: String) -> void:
+	for child in screen_layer.get_children():
+		if _is_screen_persistent(child) and String(child.get_meta("persist_name", "")) == group:
+			screen_layer.remove_child(child)
+			child.queue_free()
+
+
+## Moves a kept persistent group to the end of the child list so draw order
+## matches a fresh rebuild (components render in a fixed order).
+func _reorder_persistent_group(group: String) -> void:
+	for child in screen_layer.get_children():
+		if _is_screen_persistent(child) and String(child.get_meta("persist_name", "")) == group:
+			screen_layer.move_child(child, screen_layer.get_child_count() - 1)
+
+
+## Tags every child added since `start_index` as part of a persistent group
+## and records the state signature that produced it.
+func _tag_persistent_since(group: String, signature: String, start_index: int) -> void:
+	for index in range(start_index, screen_layer.get_child_count()):
+		var node: Node = screen_layer.get_child(index)
+		_tag_persistent(node, group)
+		node.set_meta("signature", signature)
+
 
 ## Reusable full-screen shade. Returns the existing one when the screen was
 ## already rendered, refreshing only its colour.

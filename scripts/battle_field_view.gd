@@ -23,8 +23,40 @@ const PLAYER_DECK_LAYER_OFFSET := Vector2(3.0, 4.0)
 var host: Object
 
 
+func _hand_signature() -> String:
+	var cards: Array = []
+	for runtime_card: Dictionary in host.player_hand:
+		var definition: Dictionary = DB.card(String(runtime_card.get("id", "")))
+		cards.append([int(runtime_card.get("uid", -1)), String(runtime_card.get("id", "")), int(runtime_card.get("servings", 0)), int(definition.get("cost", 0)) <= int(host.player_mana)])
+	var reveals: Array = []
+	for uid: Variant in host.pending_draw_reveals:
+		reveals.append(int(uid))
+	reveals.sort()
+	return var_to_str([cards, reveals, bool(host._has_pending_spell()), String(host._tutorial_current_step().get("id", "")), String(host.motion_mode), String(host.active_layout_profile)])
+
+
+func _restore_hand_refs() -> void:
+	for child in host.screen_layer.get_children():
+		if not child.has_meta("persist_name") or String(child.get_meta("persist_name")) != "hand":
+			continue
+		var uid := int(child.get_meta("card_uid", -1))
+		if uid >= 0:
+			host.card_nodes_by_uid[uid] = child
+			host.visual_hand_positions[uid] = Rect2(child.position, child.size)
+
+
+
 func render_hand(host_object: Object) -> void:
 	host = host_object
+	var signature := _hand_signature()
+	var existing: Node = host._persistent_node("hand")
+	if existing != null and String(existing.get_meta("signature", "")) == signature:
+		_restore_hand_refs()
+		host._reorder_persistent_group("hand")
+		return
+	if existing != null:
+		host._free_persistent_group("hand")
+	var hand_start_index: int = host.screen_layer.get_child_count()
 	var hand_rects: Array[Rect2] = host._hand_layout_rects(host.player_hand.size())
 	var tutorial_stabilizes_hand: bool = String(host._tutorial_current_step().get("id", "")) == "play_precise_chop"
 	for index in range(host.player_hand.size()):
@@ -56,10 +88,45 @@ func render_hand(host_object: Object) -> void:
 			card_button.disabled = true
 		elif not tutorial_stabilizes_hand:
 			host._animate_reflow(card_button, host.prior_hand_positions.get(uid, Rect2()), target_rect, host._target_battle_zone(&"player_deck").get_center())
+	host._tag_persistent_since("hand", signature, hand_start_index)
+
+
+
+func _board_signature(board: Array[Dictionary], friendly: bool) -> String:
+	var slots: Array = []
+	for index in range(board.size()):
+		var unit: Dictionary = board[index]
+		var legal_target: bool = host._is_legal_unit_target(index, friendly)
+		var selected: bool = friendly and host.pending_action.get("kind") == "attack" and int(host.pending_action.get("board_index", -1)) == index
+		var prediction: String = host._prediction_kind(unit, friendly) if legal_target else ""
+		slots.append([int(unit.get("uid", -1)), String(unit.get("id", "")), int(unit.get("attack", 0)), int(unit.get("health", 0)), int(unit.get("max_health", 0)), bool(unit.get("guard", false)), bool(unit.get("ready", false)), String(unit.get("art", "")), legal_target, selected, prediction])
+	var slot_count: int = maxi(host._tweak_int(&"gameplay.max_board_slots", MAX_BOARD), board.size())
+	return var_to_str([friendly, slot_count, slots, String(host.active_layout_profile), bool(host._tweak_bool(&"ui.show_damage_predictions", true))])
+
+
+func _restore_board_refs(group: String) -> void:
+	for child in host.screen_layer.get_children():
+		if not child.has_meta("persist_name") or String(child.get_meta("persist_name")) != group:
+			continue
+		var uid := int(child.get_meta("unit_uid", -1))
+		if uid >= 0:
+			host.unit_nodes_by_uid[uid] = child
+			host.visual_unit_rects[uid] = Rect2(child.position, child.size)
+
 
 
 func render_board_row(host_object: Object, board: Array[Dictionary], friendly: bool) -> void:
 	host = host_object
+	var group := "board_friendly" if friendly else "board_enemy"
+	var signature := _board_signature(board, friendly)
+	var existing: Node = host._persistent_node(group)
+	if existing != null and String(existing.get_meta("signature", "")) == signature:
+		_restore_board_refs(group)
+		host._reorder_persistent_group(group)
+		return
+	if existing != null:
+		host._free_persistent_group(group)
+	var board_start_index: int = host.screen_layer.get_child_count()
 	var slot_count := maxi(host._tweak_int(&"gameplay.max_board_slots", MAX_BOARD), board.size())
 	var slot_rects: Array[Rect2] = host._board_slot_rects(friendly, slot_count)
 	for slot in range(slot_count):
@@ -81,10 +148,20 @@ func render_board_row(host_object: Object, board: Array[Dictionary], friendly: b
 				host.unit_nodes_by_uid[uid] = button
 				host.visual_unit_rects[uid] = target_rect
 				host._animate_reflow(button, host.prior_unit_rects.get(uid, Rect2()), target_rect, host._target_battle_zone(&"opponent_station" if not friendly else "player_station").get_center())
+	host._tag_persistent_since(group, signature, board_start_index)
+
 
 
 func render_player_deck(host_object: Object) -> void:
 	host = host_object
+	var signature := var_to_str([int(host.player_deck.size()), String(host.active_layout_profile)])
+	var existing: Node = host._persistent_node("deck")
+	if existing != null and String(existing.get_meta("signature", "")) == signature:
+		host._reorder_persistent_group("deck")
+		return
+	if existing != null:
+		host._free_persistent_group("deck")
+	var deck_start_index: int = host.screen_layer.get_child_count()
 	var deck_rect: Rect2 = host._target_battle_zone(&"player_deck")
 	var display := Control.new()
 	display.name = "PlayerDeckDisplay"
@@ -118,3 +195,5 @@ func render_player_deck(host_object: Object) -> void:
 	var count_rect := Rect2(deck_rect.position + Vector2(48, 116), Vector2(34, 26))
 	host._place_on(display, count_badge, count_rect)
 	host._place_on(display, host._display_label(str(host.player_deck.size()), L10N.NUMBER_FONT_RESOURCE, 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), count_rect)
+	host._tag_persistent_since("deck", signature, deck_start_index)
+
