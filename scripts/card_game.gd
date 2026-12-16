@@ -112,12 +112,29 @@ const TUTORIAL_STEPS := [
 ]
 
 var screen_name := "title"
-var rules_open := false
-var settings_open := false
-var pause_open := false
-var leaderboard_open := false
-var deck_overlay_open := false
-var service_history_open := false
+## Overlay / pause flags live in NaidanOverlayController; the fields below
+## forward to it so existing readers and writers keep working.
+const OVERLAY_CONTROLLER := preload("res://scripts/overlay_controller.gd")
+var _overlay_ctrl := OVERLAY_CONTROLLER.new()
+
+var rules_open: bool:
+	get: return _overlay_ctrl.rules_open
+	set(value): _overlay_ctrl.rules_open = value
+var settings_open: bool:
+	get: return _overlay_ctrl.settings_open
+	set(value): _overlay_ctrl.settings_open = value
+var pause_open: bool:
+	get: return _overlay_ctrl.pause_open
+	set(value): _overlay_ctrl.pause_open = value
+var leaderboard_open: bool:
+	get: return _overlay_ctrl.leaderboard_open
+	set(value): _overlay_ctrl.leaderboard_open = value
+var deck_overlay_open: bool:
+	get: return _overlay_ctrl.deck_overlay_open
+	set(value): _overlay_ctrl.deck_overlay_open = value
+var service_history_open: bool:
+	get: return _overlay_ctrl.service_history_open
+	set(value): _overlay_ctrl.service_history_open = value
 var debug_fast := false
 var rng := RandomNumberGenerator.new()
 var submission_rng := RandomNumberGenerator.new()
@@ -1061,8 +1078,7 @@ func _screen_rect_in_juice(rect: Rect2) -> Rect2:
 
 
 func _is_active_run_screen() -> bool:
-	return screen_name in ["battle", "kitchen", "route"]
-
+	return _overlay_actions().is_active_run_screen()
 
 func _is_current_battle(generation: int) -> bool:
 	return run_active and screen_name == "battle" and generation == battle_generation
@@ -1087,60 +1103,25 @@ func _shuffle_gameplay(values: Array) -> void:
 
 
 func _open_pause_menu() -> void:
-	if pause_open or not _is_active_run_screen():
-		return
-	_reset_card_drag()
-	pause_open = true
-	settings_open = false
-	if pause_input_router != null:
-		pause_input_router.active = true
-	_render_current_screen()
-	get_tree().paused = true
-
+	_overlay_actions().open_pause_menu()
 
 func _resume_game() -> void:
-	if not pause_open:
-		return
-	_leave_pause_state()
-	_render_current_screen()
-
+	_overlay_actions().resume_game()
 
 func _leave_pause_state() -> void:
-	pause_open = false
-	settings_open = false
-	if pause_input_router != null:
-		pause_input_router.active = false
-	if is_inside_tree():
-		get_tree().paused = false
-
+	_overlay_actions().leave_pause_state()
 
 func _on_paused_escape_pressed() -> void:
-	if not pause_open:
-		return
-	if settings_open:
-		_close_settings()
-	else:
-		_resume_game()
-
+	_overlay_actions().on_paused_escape_pressed()
 
 func _open_pause_settings() -> void:
-	if not pause_open:
-		return
-	settings_open = true
-	_render_current_screen()
-
+	_overlay_actions().open_pause_settings()
 
 func _close_settings() -> void:
-	settings_open = false
-	_render_current_screen()
-
+	_overlay_actions().close_settings()
 
 func _resign_run() -> void:
-	if not pause_open or not _is_active_run_screen():
-		return
-	_leave_pause_state()
-	_finish_run(false)
-
+	_overlay_actions().resign_run()
 
 func start_new_run(seed_value: int = -1) -> void:
 	if chef_name_input != null and is_instance_valid(chef_name_input):
@@ -2521,6 +2502,44 @@ func _kitchen():
 
 ## Settings action owner (scripts/settings_controller.gd): toggles/cycles live
 ## there and own the values; this only injects persistence/live/render hooks.
+## Overlay/pause action owner (scripts/overlay_controller.gd): owns the open
+## flags and toggle actions; this injects rendering, pause-tree and flow hooks.
+func _overlay_actions():
+	if not _overlay_ctrl.hooks_ready:
+		_overlay_ctrl.attach({
+			"screen_name": func() -> String: return screen_name,
+			"reset_drag": Callable(self, "_reset_card_drag"),
+			"hide_preview": Callable(self, "_hide_card_preview"),
+			"render_current": Callable(self, "_render_current_screen"),
+			"render_battle": Callable(self, "_render_battle"),
+			"render_title": Callable(self, "_render_title"),
+			"set_pause_router_active": Callable(self, "_set_pause_router_active"),
+			"set_tree_paused": Callable(self, "_set_tree_paused"),
+			"resign_finish": Callable(self, "_resign_run_finish"),
+			"commit_chef_name": Callable(self, "_commit_chef_name_if_any"),
+		})
+	return _overlay_ctrl
+
+
+func _set_pause_router_active(active: bool) -> void:
+	if pause_input_router != null:
+		pause_input_router.active = active
+
+
+func _set_tree_paused(paused: bool) -> void:
+	if is_inside_tree():
+		get_tree().paused = paused
+
+
+func _resign_run_finish() -> void:
+	_finish_run(false)
+
+
+func _commit_chef_name_if_any() -> void:
+	if chef_name_input != null and is_instance_valid(chef_name_input):
+		_commit_player_name(chef_name_input.text)
+
+
 func _settings_actions():
 	if not _settings_ctrl.hooks_ready:
 		_settings_ctrl.attach({
@@ -3462,16 +3481,10 @@ func _toggle_language() -> void:
 
 
 func _open_leaderboard() -> void:
-	leaderboard_open = true
-	_render_title()
-
+	_overlay_actions().open_leaderboard()
 
 func _close_leaderboard() -> void:
-	if chef_name_input != null and is_instance_valid(chef_name_input):
-		_commit_player_name(chef_name_input.text)
-	leaderboard_open = false
-	_render_title()
-
+	_overlay_actions().close_leaderboard()
 
 func _render_leaderboard_overlay() -> void:
 	_overlay_view.render_leaderboard_overlay(_view_binding())
@@ -4183,20 +4196,10 @@ func _render_player_mana_pool() -> void:
 	_battle_hud.render_player_mana_pool(_view_binding())
 
 func _open_service_history() -> void:
-	if screen_name != "battle" or service_history_open:
-		return
-	_reset_card_drag()
-	_hide_card_preview()
-	service_history_open = true
-	_render_battle()
-
+	_overlay_actions().open_service_history()
 
 func _close_service_history() -> void:
-	if not service_history_open:
-		return
-	service_history_open = false
-	_render_battle()
-
+	_overlay_actions().close_service_history()
 
 func _render_service_history_dialog() -> void:
 	_overlay_view.render_service_history(_view_binding())
