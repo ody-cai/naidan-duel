@@ -21,11 +21,7 @@ func render_route(host_object: Object) -> void:
 	host = host_object
 	host._clear_ui()
 	host._add_background(DB.art("kitchen_break"), Color("#AFFFFFFF"))
-	var shade: ColorRect = ColorRect.new()
-	shade.color = host._shade_color(Color("#8A100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.screen_layer.add_child(shade)
+	host._ensure_shade(Color("#8A100A18"))
 	var route_seal: TextureRect = host._texture(DB.art("juice_encounter_seal"))
 	route_seal.modulate = Color(1, 1, 1, 0.3)
 	host._place(route_seal, Rect2(594, 22, 92, 92))
@@ -41,11 +37,7 @@ func render_end(host_object: Object) -> void:
 	host = host_object
 	host._clear_ui()
 	host._add_background(DB.art("title_kitchen"), Color("#ADFFFFFF"))
-	var shade: ColorRect = ColorRect.new()
-	shade.color = host._shade_color(Color("#7F100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.screen_layer.add_child(shade)
+	host._ensure_shade(Color("#7F100A18"))
 	var victory: bool = host.run_result == "victory"
 	var headline: String = host.t("end.victory.headline" if victory else "end.defeat.headline")
 	var color: Color = TEAL if victory else CRIMSON

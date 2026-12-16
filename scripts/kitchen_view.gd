@@ -26,11 +26,7 @@ func render(host_object: Object) -> void:
 	host.reward_anchors.clear()
 	host._clear_ui()
 	host._add_background(DB.art("kitchen_break"), Color("#BFFFFFFF"))
-	var shade := ColorRect.new()
-	shade.color = host._shade_color(Color("#69100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.screen_layer.add_child(shade)
+	host._ensure_shade(Color("#69100A18"))
 
 	host._plank_on(host.screen_layer, Rect2(24, 18, 1232, 60), "sign", host.banner_color, "KitchenBannerPlank")
 	host._heading(host.screen_layer, host.banner_text, 20, host.banner_color.lightened(0.25), Rect2(42, 27, 1196, 42), HORIZONTAL_ALIGNMENT_CENTER)

@@ -2567,29 +2567,76 @@ func _clear_ui() -> void:
 	enemy_hero_button = null
 	player_hero_control = null
 	for child in screen_layer.get_children():
+		if _is_screen_persistent(child):
+			continue
 		screen_layer.remove_child(child)
 		child.queue_free()
 
 
+## Backdrop nodes (background, shade, candle glows, drifting title art) are
+## tagged with `persist_name` / `persist_screen`; `_clear_ui()` keeps them for
+## the screen that owns them so consecutive renders reuse the same nodes
+## instead of rebuilding them and restarting their ambient animations.
+func _is_screen_persistent(node: Node) -> bool:
+	return node.has_meta("persist_screen") and String(node.get_meta("persist_screen")) == screen_name
+
+
+func _persistent_node(node_name: String) -> Node:
+	for child in screen_layer.get_children():
+		if _is_screen_persistent(child) and String(child.get_meta("persist_name", "")) == node_name:
+			return child
+	return null
+
+
+func _tag_persistent(node: Node, node_name: String) -> Node:
+	node.set_meta("persist_name", node_name)
+	node.set_meta("persist_screen", screen_name)
+	return node
+
+
+## Reusable full-screen shade. Returns the existing one when the screen was
+## already rendered, refreshing only its colour.
+func _ensure_shade(shade_tint: Color) -> ColorRect:
+	var existing := _persistent_node("shade") as ColorRect
+	if existing != null:
+		existing.color = _shade_color(shade_tint)
+		return existing
+	var shade := ColorRect.new()
+	shade.color = _shade_color(shade_tint)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag_persistent(shade, "shade")
+	screen_layer.add_child(shade)
+	return shade
 
 
 
-func _add_background(texture: Texture2D, tint := Color(1, 1, 1, 1)) -> void:
-	var background := TextureRect.new()
-	background.texture = texture
-	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+## Reusable full-screen background. Returns the existing persistent node for
+## this screen (updating its texture and tint) or creates one on first render.
+func _add_background(texture: Texture2D, tint := Color(1, 1, 1, 1)) -> Control:
 	var environment_tint := Color.from_string(String(_tweak(&"environment.background_tint", "#ffffff")), Color.WHITE)
 	var brightness := _tweak_float(&"environment.background_brightness", 1.0)
-	background.modulate = Color(
+	var background_color := Color(
 		tint.r * environment_tint.r * brightness,
 		tint.g * environment_tint.g * brightness,
 		tint.b * environment_tint.b * brightness,
 		tint.a
 	)
+	var existing := _persistent_node("background") as TextureRect
+	if existing != null:
+		existing.texture = texture
+		existing.modulate = background_color
+		return existing
+	var background := TextureRect.new()
+	background.texture = texture
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.modulate = background_color
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag_persistent(background, "background")
 	screen_layer.add_child(background)
+	return background
 
 
 func _place(control: Control, rect: Rect2) -> Control:
@@ -3918,11 +3965,7 @@ func _render_battle() -> void:
 	visual_unit_rects.clear()
 	_clear_ui()
 	_add_background(DB.art("battle_board"), Color("#C8FFFFFF"))
-	var shade := ColorRect.new()
-	shade.color = _shade_color(Color("#42100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_layer.add_child(shade)
+	_ensure_shade(Color("#42100A18"))
 	_add_battle_lights()
 
 	_render_top_status()
@@ -3940,6 +3983,8 @@ func _render_battle() -> void:
 
 ## Wall candles, the oven mouth and the brazier on the battle art get soft flickering light pools.
 func _add_battle_lights() -> void:
+	if _persistent_node("lights") != null:
+		return
 	for light: Array in [
 		[Rect2(52, 80, 120, 120), Color("#FFB04A"), 0.5],
 		[Rect2(1100, 85, 120, 120), Color("#FFB04A"), 0.5],
@@ -3950,6 +3995,7 @@ func _add_battle_lights() -> void:
 		glow.color = light[1]
 		glow.intensity = light[2]
 		glow.animate = _motion_full()
+		_tag_persistent(glow, "lights")
 		_place(glow, light[0])
 
 

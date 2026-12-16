@@ -23,45 +23,46 @@ var host: Object
 func render(host_object: Object) -> void:
 	host = host_object
 	host._clear_ui()
-	host._add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
-	var background := host.screen_layer.get_child(host.screen_layer.get_child_count() - 1) as Control
+	var background: Control = host._add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
 	var entering: bool = host.last_rendered_screen != "title"
 	if entering and host._motion_full():
 		host._title_entrance_msec = -1
 	# Re-renders during the entrance (e.g. a leaderboard sync) continue the choreography instead of skipping it.
 	var animate: bool = host._motion_full() and (host._title_entrance_msec == -1 or Time.get_ticks_msec() - host._title_entrance_msec < 1500)
-	if host._motion_full() and background != null:
-		# Slow breathing push-in keeps the kitchen alive behind the menu.
+	# The background node is reused across title re-renders (e.g. opening the
+	# settings overlay), so the breathing push-in is started only once.
+	if host._motion_full() and background != null and not background.has_meta("drift_started"):
 		background.pivot_offset = BATTLE_LAYOUT.DESIGN_SIZE * 0.5
 		var drift := background.create_tween().set_loops()
 		drift.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		drift.tween_property(background, "scale", Vector2(1.035, 1.035), 9.0)
 		drift.tween_property(background, "scale", Vector2.ONE, 9.0)
-	var shade: ColorRect = ColorRect.new()
-	shade.color = host._shade_color(Color("#85100A18"))
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host.screen_layer.add_child(shade)
+		background.set_meta("drift_started", true)
+	host._ensure_shade(Color("#85100A18"))
 	# Candle and hearth light pools painted back over the shade.
-	for light: Array in [
-		[Rect2(470, 60, 310, 190), Color("#FFB45A"), 0.34],
-		[Rect2(1030, 170, 150, 170), Color("#FFB04A"), 0.42],
-		[Rect2(90, 300, 260, 230), Color("#FF8A2E"), 0.5],
-		[Rect2(220, 360, 190, 130), Color("#FF9A3C"), 0.38],
-	]:
-		var glow := TAVERN.CandleGlow.new()
-		glow.color = light[1]
-		glow.intensity = light[2]
-		glow.animate = host._motion_full()
-		host._place(glow, light[0])
+	if host._persistent_node("lights") == null:
+		for light: Array in [
+			[Rect2(470, 60, 310, 190), Color("#FFB45A"), 0.34],
+			[Rect2(1030, 170, 150, 170), Color("#FFB04A"), 0.42],
+			[Rect2(90, 300, 260, 230), Color("#FF8A2E"), 0.5],
+			[Rect2(220, 360, 190, 130), Color("#FF9A3C"), 0.38],
+		]:
+			var glow := TAVERN.CandleGlow.new()
+			glow.color = light[1]
+			glow.intensity = light[2]
+			glow.animate = host._motion_full()
+			host._tag_persistent(glow, "lights")
+			host._place(glow, light[0])
 	# Soft top and bottom scrims keep the lockup and the footer legible over busy kitchen art.
 	host._place(host._vertical_scrim(Color(INK, 0.72), Color(INK, 0.0)), Rect2(0, 0, 1280, 300))
 	host._place(host._vertical_scrim(Color(INK, 0.0), Color(INK, 0.78)), Rect2(0, 560, 1280, 160))
-	if not host.reduce_motion and host.motion_mode != JUICE_PROFILES.MOTION_MINIMAL and host.particle_density > 0.0:
+	if not host.reduce_motion and host.motion_mode != JUICE_PROFILES.MOTION_MINIMAL and host.particle_density > 0.0 and host._persistent_node("embers") == null:
 		var embers := TAVERN.make_embers(Rect2(150, 400, 250, 50), maxi(4, roundi(22 * host.particle_density)))
+		host._tag_persistent(embers, "embers")
 		host.screen_layer.add_child(embers)
 		var motes := TAVERN.make_embers(Rect2(440, 180, 420, 300), maxi(3, roundi(14 * host.particle_density)), Color("#E9D7FF"), 7.0, Vector2(4, 12), Vector2(0.25, 0.6), -1.0)
 		motes.spread = 180.0
+		host._tag_persistent(motes, "embers")
 		host.screen_layer.add_child(motes)
 
 	# Hanging START sign; its chains are a separate node placed before the lockup so they disappear
