@@ -31,6 +31,7 @@
 - 规则数学单测：`"$GODOT" --headless --path . -s test/battle_rules_test.gd`
 - 存档续玩：`"$GODOT" --headless --path . -s test/run_save_test.gd`
 - 效果解析器单测（纯状态，无需场景）：`"$GODOT" --headless --path . -s test/card_effect_resolver_test.gd`
+- 敌方 AI 单测：`"$GODOT" --headless --path . -s test/enemy_ai_test.gd`
 - 其余场景测试在 `test/*_test.gd`，逐个用 `-s` 运行。**输出重定向到文件再读**：本机环境里 Godot 的 stdout 接管道会挂住。
 - `leaderboard_client_test.gd` 需要访问排行榜服务地址，离线环境会一直等，跳过。
 
@@ -40,7 +41,9 @@
 - `scripts/card_effect_resolver.gd`（`NaidanCardEffectResolver`）：战斗结算层。效果分发（`resolve_nontarget_card` / `resolve_targeted_spell` / `resolve_on_play`）、伤害/治疗/护甲/抽牌/疲劳、召唤、战斗互换、收割、传说引擎、Boss 狂暴都在这里，直接读写 `NaidanBattleState`/`NaidanRunState`。演出/文案/调参/随机走 `host`（游戏里是 `card_game`，单元测试里是假宿主）：`t`、`_log`、`_queue_juice_event`、`_consume_tweak_int/float`、`_tweak_int/float`、`_unit_visual_rect`、`_card_visual_rect`、`_ingredient_name`、`_shuffle_gameplay`、`_target_battle_zone`、`_update_run_dish_servings`、`_render_battle`、`_check_end_state`、`_tutorial_complete_action`、`_pending_spell_hand_index`，以及成员 `banner_text/banner_color/screen_name/debug_fast/suppress_juice/juice/pending_action/pending_draw_reveals/enemy_hero_anchor`。`card_game.gd` 里 `_damage_unit` 等 19 个同名函数是一行委托，保留调用点不变。
 - `scripts/battle_rules.gd`（`EmberpanBattleRules`）：纯函数规则库与 `CARD_EFFECTS` 效果注册表。**新增卡牌效果** = 在 `CARD_EFFECTS` 加一行 + 在 `card_effect_resolver.gd` 对应分发函数加分支，`content_validation_test.gd` 检查两边是否对上（分支扫描指向解析器，也扫解析器里的 `t("…")` 文案键）。
 - `scripts/run_save.gd`（`NaidanRunSave`）：可续玩 run 存档的纯模型（封套、版本迁移链、字段校验与清洗）。`card_game.gd` 在 `_post_render()` 里通过 `_checkpoint_run()` 写入 `user://naidan_run.json`，只在玩家可行动的稳定时刻或厨房/路线界面写；`_finish_run()` 与 `start_new_run()` 会清除它。标题界面有存档时出现「继续对决」（`TitleContinueButton`）。存档损坏/版本不符时拒绝并保留原文件，`has_resumable_run()` / `continue_run()` 不会改写它。
-- 尚未做：`card_game.gd` 仍是上帝类（约 5900 行，UI 每次 `_clear_ui()` 全量重建；敌方回合的 `await` 编排与教程、厨房/路线/结算界面仍在里面）。敌方 AI 的**决策**（`best_affordable_card`、`choose_enemy_attack_target`）在 `battle_rules.gd` 里，回合编排没有拆成 `EnemyAI`。
+- `scripts/enemy_ai.gd`（`NaidanEnemyAI`）：敌方回合规划。`begin_turn`（加法力、首召唤标记、唤醒场面、mold_monarch 的真菌回复）、`draw_card`（手牌上限、弃牌洗回）、`next_action`（返回下一步 `play` / `attack` 或 `{}`）。`card_game.gd` 的 `_run_enemy_turn` 只负责按步骤 `await`、渲染、查结束。
+- `scripts/kitchen_view.gd`（`NaidanKitchenView`）：厨房界面整块拆出的组件，`render(host)` 在宿主 `screen_layer` 上建构并写回 `recipe_anchors` / `reward_anchors` / `pantry_anchor`（果汁坐标不变）。`card_game.gd` 的 `_render_kitchen()` 只剩一行 `_kitchen_view.render(self)`。
+- 尚未做：`card_game.gd` 仍是上帝类（约 5700 行）。战斗内 HUD/手牌/场面仍是每次 `_render_battle()` 全量重建（节点复用、增量更新未做）；标题/路线/结算/教程/设置弹层仍写在 `card_game.gd` 里；组件通过 `host` 回调宿主，不是独立场景。
 
 ## 背景资料
 
