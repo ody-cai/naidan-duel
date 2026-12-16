@@ -155,7 +155,6 @@ var enemy_hero_button: Button
 var player_hero_control: Control
 var chef_name_input: LineEdit
 var last_rendered_screen := ""
-var next_unit_uid := 1
 var suppress_juice := true
 var juice_events: Array[Dictionary] = []
 var juice_processing := false
@@ -191,63 +190,173 @@ var tutorial_pending := false
 var opening_hand_in_progress := false
 var opening_deal_generation := 0
 var battle_generation := 0
-var run_active := false
+## Run- and battle-scoped state lives in plain data objects (scripts/run_state.gd,
+## scripts/battle_state.gd). Every field is exposed as a forwarding property so
+## existing call sites keep using `player_health`, `run_deck` and friends unchanged.
+const RUN_STATE := preload("res://scripts/run_state.gd")
+const BATTLE_STATE := preload("res://scripts/battle_state.gd")
+var _run := RUN_STATE.new()
+var _battle := BATTLE_STATE.new()
+const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
+var _resolver_instance
 
-var run_deck: Array[Dictionary] = []
-var next_card_uid := 1
-var battle_number := 0
-var completed_battles := 0
-var current_encounter_id := ""
-var selected_route := ""
-var pantry := {"fungus": 0, "herb": 0, "meat": 0, "ember": 0}
-var precise_kills := 0
-var overkills := 0
-var dishes_cooked := 0
-var reward_options: Array[String] = []
-var reward_done := false
-var claimed_legendary_ids: Array[String] = []
-var run_result := ""
+
+## Battle resolution (effects, combat, harvest, draw) lives in
+## `NaidanCardEffectResolver`; the thin `_damage_unit`-style members below
+## delegate to it so existing call sites stay unchanged.
+func _resolver():
+	if _resolver_instance == null:
+		_resolver_instance = CARD_RESOLVER.new(_battle, _run, self)
+	return _resolver_instance
+
+var run_active: bool:
+	get: return _run.run_active
+	set(value): _run.run_active = value
+var run_deck: Array[Dictionary]:
+	get: return _run.run_deck
+	set(value): _run.run_deck = value
+var next_card_uid: int:
+	get: return _run.next_card_uid
+	set(value): _run.next_card_uid = value
+var battle_number: int:
+	get: return _run.battle_number
+	set(value): _run.battle_number = value
+var completed_battles: int:
+	get: return _run.completed_battles
+	set(value): _run.completed_battles = value
+var current_encounter_id: String:
+	get: return _run.current_encounter_id
+	set(value): _run.current_encounter_id = value
+var selected_route: String:
+	get: return _run.selected_route
+	set(value): _run.selected_route = value
+var pantry: Dictionary:
+	get: return _run.pantry
+	set(value): _run.pantry = value
+var precise_kills: int:
+	get: return _run.precise_kills
+	set(value): _run.precise_kills = value
+var overkills: int:
+	get: return _run.overkills
+	set(value): _run.overkills = value
+var dishes_cooked: int:
+	get: return _run.dishes_cooked
+	set(value): _run.dishes_cooked = value
+var reward_options: Array[String]:
+	get: return _run.reward_options
+	set(value): _run.reward_options = value
+var reward_done: bool:
+	get: return _run.reward_done
+	set(value): _run.reward_done = value
+var claimed_legendary_ids: Array[String]:
+	get: return _run.claimed_legendary_ids
+	set(value): _run.claimed_legendary_ids = value
+var run_result: String:
+	get: return _run.run_result
+	set(value): _run.run_result = value
+var run_ranked_eligible: bool:
+	get: return _run.run_ranked_eligible
+	set(value): _run.run_ranked_eligible = value
+
+var player_health: int:
+	get: return _battle.player_health
+	set(value): _battle.player_health = value
+var player_max_health: int:
+	get: return _battle.player_max_health
+	set(value): _battle.player_max_health = value
+var player_armor: int:
+	get: return _battle.player_armor
+	set(value): _battle.player_armor = value
+var player_max_mana: int:
+	get: return _battle.player_max_mana
+	set(value): _battle.player_max_mana = value
+var player_mana: int:
+	get: return _battle.player_mana
+	set(value): _battle.player_mana = value
+var player_deck: Array[Dictionary]:
+	get: return _battle.player_deck
+	set(value): _battle.player_deck = value
+var player_hand: Array[Dictionary]:
+	get: return _battle.player_hand
+	set(value): _battle.player_hand = value
+var player_discard: Array[Dictionary]:
+	get: return _battle.player_discard
+	set(value): _battle.player_discard = value
+var player_board: Array[Dictionary]:
+	get: return _battle.player_board
+	set(value): _battle.player_board = value
+var fatigue: int:
+	get: return _battle.fatigue
+	set(value): _battle.fatigue = value
+var hero_power_used: bool:
+	get: return _battle.hero_power_used
+	set(value): _battle.hero_power_used = value
+var next_summon_attack_bonus: int:
+	get: return _battle.next_summon_attack_bonus
+	set(value): _battle.next_summon_attack_bonus = value
+var enemy_name: String:
+	get: return _battle.enemy_name
+	set(value): _battle.enemy_name = value
+var enemy_subtitle: String:
+	get: return _battle.enemy_subtitle
+	set(value): _battle.enemy_subtitle = value
+var enemy_passive: String:
+	get: return _battle.enemy_passive
+	set(value): _battle.enemy_passive = value
+var enemy_health: int:
+	get: return _battle.enemy_health
+	set(value): _battle.enemy_health = value
+var enemy_max_health: int:
+	get: return _battle.enemy_max_health
+	set(value): _battle.enemy_max_health = value
+var enemy_armor: int:
+	get: return _battle.enemy_armor
+	set(value): _battle.enemy_armor = value
+var enemy_max_mana: int:
+	get: return _battle.enemy_max_mana
+	set(value): _battle.enemy_max_mana = value
+var enemy_mana: int:
+	get: return _battle.enemy_mana
+	set(value): _battle.enemy_mana = value
+var enemy_deck: Array[Dictionary]:
+	get: return _battle.enemy_deck
+	set(value): _battle.enemy_deck = value
+var enemy_hand: Array[Dictionary]:
+	get: return _battle.enemy_hand
+	set(value): _battle.enemy_hand = value
+var enemy_discard: Array[Dictionary]:
+	get: return _battle.enemy_discard
+	set(value): _battle.enemy_discard = value
+var enemy_board: Array[Dictionary]:
+	get: return _battle.enemy_board
+	set(value): _battle.enemy_board = value
+var enemy_first_summon: bool:
+	get: return _battle.enemy_first_summon
+	set(value): _battle.enemy_first_summon = value
+var boss_enraged: bool:
+	get: return _battle.boss_enraged
+	set(value): _battle.boss_enraged = value
+var is_player_turn: bool:
+	get: return _battle.is_player_turn
+	set(value): _battle.is_player_turn = value
+var turn_number: int:
+	get: return _battle.turn_number
+	set(value): _battle.turn_number = value
+var next_unit_uid: int:
+	get: return _battle.next_unit_uid
+	set(value): _battle.next_unit_uid = value
+var combat_log: Array[String]:
+	get: return _battle.combat_log
+	set(value): _battle.combat_log = value
+
 var player_name := ""
 var local_scores: Array[Dictionary] = []
 var last_run_score := 0
 var last_run_submission_id := ""
 var _battle_tweak_values: Dictionary = {}
-var run_ranked_eligible := true
 var last_run_ranked_eligible := true
-
-var player_health := 28
-var player_max_health := 28
-var player_armor := 0
-var player_max_mana := 0
-var player_mana := 0
-var player_deck: Array[Dictionary] = []
-var player_hand: Array[Dictionary] = []
-var player_discard: Array[Dictionary] = []
-var player_board: Array[Dictionary] = []
-var fatigue := 0
-var hero_power_used := false
-var next_summon_attack_bonus := 0
-
-var enemy_name := ""
-var enemy_subtitle := ""
-var enemy_passive := ""
-var enemy_health := 0
-var enemy_max_health := 0
-var enemy_armor := 0
-var enemy_max_mana := 0
-var enemy_mana := 0
-var enemy_deck: Array[Dictionary] = []
-var enemy_hand: Array[Dictionary] = []
-var enemy_discard: Array[Dictionary] = []
-var enemy_board: Array[Dictionary] = []
-var enemy_first_summon := true
-var boss_enraged := false
-
-var is_player_turn := false
 var input_locked := false
-var turn_number := 0
 var pending_action := {}
-var combat_log: Array[String] = []
 var banner_text := ""
 var banner_color := CREAM
 var lifetime := {"runs": 0, "wins": 0, "best_streak": 0, "streak": 0}
@@ -1345,82 +1454,11 @@ func _on_hand_card_pressed(hand_index: int) -> void:
 
 
 func _resolve_nontarget_card(hand_index: int) -> void:
-	if hand_index < 0 or hand_index >= player_hand.size():
-		return
-	var runtime_card := player_hand[hand_index]
-	var definition := DB.card(runtime_card.id)
-	var source_rect := _card_visual_rect(runtime_card)
-	if not _pay_and_remove_hand_card(hand_index):
-		return
-	_queue_juice_event({"kind": "card_played", "card_id": runtime_card.id, "from_rect": source_rect, "destination": Vector2(640, 330), "cost": int(definition.cost)})
-	_log(t("log.chef_plays", {"card": t(definition.name_key)}))
-	match definition.effect:
-		"enemy_area_damage":
-			for unit in enemy_board.duplicate():
-				_damage_unit(unit, definition.value, true)
-			_remove_dead_units()
-		"draw":
-			for draw_index in range(definition.value):
-				if not _draw_player_card():
-					break
-		"armor":
-			_gain_player_armor(int(definition.value))
-		"mooncap_broth":
-			_heal_player(2)
-			if _draw_player_card():
-				_draw_player_card()
-		"braised_bulwark":
-			_gain_player_armor(5)
-			if player_board.size() < _consume_tweak_int(&"gameplay.max_board_slots", MAX_BOARD):
-				var guardian_attack := maxi(0, roundi(2.0 * _consume_tweak_float(&"player.unit_attack_multiplier", 1.0)))
-				var guardian_health := maxi(1, roundi(3.0 * _consume_tweak_float(&"player.unit_health_multiplier", 1.0)))
-				var guardian := {"id": "pan_token", "uid": next_unit_uid, "name_key": "unit.braised_guardian.name", "attack": guardian_attack, "health": guardian_health, "max_health": guardian_health, "guard": true, "ready": false, "art": "braised_bulwark"}
-				player_board.append(guardian)
-				next_unit_uid += 1
-				_queue_juice_event({"kind": "summon", "uid": int(guardian.uid), "friendly": true})
-		"dragonpepper_roast":
-			_damage_enemy_hero(6)
-		"leftover_stew":
-			_heal_player(4)
-			_draw_player_card()
-		"sovereign_cleaver":
-			_queue_juice_event({"kind": "legendary_cleave", "position": Vector2(640, 330), "amount": int(definition.value)})
-			for unit in enemy_board.duplicate():
-				_damage_unit(unit, int(definition.value), true, true)
-			_remove_dead_units()
-			_damage_enemy_hero(int(definition.value))
-			_log(t("log.legendary_cleave"))
-		"bell_last_service":
-			var bell_bonus := int(definition.value)
-			_heal_player(int(definition.heal))
-			_queue_juice_event({"kind": "legendary_bell", "position": Vector2(640, 430), "amount": bell_bonus})
-			for unit in player_board:
-				unit.attack += bell_bonus
-				unit.health += bell_bonus
-				unit.max_health += bell_bonus
-				unit.ready = true
-				_queue_juice_event({"kind": "buff", "uid": int(unit.uid), "amount": bell_bonus})
-			_log(t("log.legendary_bell"))
-	_finish_played_card(runtime_card, definition)
-	_trigger_mise_engine(definition)
-	_render_battle()
-	_check_end_state()
+	_resolver().resolve_nontarget_card(hand_index)
 
 
 func _finish_played_card(runtime_card: Dictionary, definition: Dictionary) -> void:
-	if definition.type == "dish":
-		var servings := RULES.dish_servings_after_play(runtime_card, definition)
-		var remaining := int(servings.remaining)
-		_queue_juice_event({"kind": "serving_spent", "position": Vector2(640, 520), "remaining": remaining, "card_id": String(runtime_card.id)})
-		_update_run_dish_servings(runtime_card.uid, remaining)
-		if remaining > 0:
-			runtime_card.servings = remaining
-			player_discard.append(runtime_card)
-			_log(t("log.servings_left", {"card": t(definition.name_key), "count": remaining}))
-		else:
-			_log(t("log.final_serving", {"card": t(definition.name_key)}))
-	else:
-		player_discard.append(runtime_card)
+	_resolver().finish_played_card(runtime_card, definition)
 
 
 func _on_player_unit_pressed(board_index: int) -> void:
@@ -1511,66 +1549,7 @@ func _on_enemy_hero_pressed() -> void:
 
 
 func _resolve_targeted_spell(target_index: int, friendly: bool, enemy_hero: bool) -> void:
-	var hand_index := _pending_spell_hand_index()
-	if hand_index < 0 or hand_index >= player_hand.size():
-		pending_action.clear()
-		return
-	var runtime_card := player_hand[hand_index]
-	var definition := DB.card(runtime_card.id)
-	var effect := String(definition.get("effect", ""))
-	var valid_target := (
-		(effect == "target_enemy_damage" and not friendly and (enemy_hero or (target_index >= 0 and target_index < enemy_board.size())))
-		or (effect == "target_friend_buff" and friendly and not enemy_hero and target_index >= 0 and target_index < player_board.size())
-	)
-	if not valid_target:
-		return
-	if int(definition.cost) > player_mana:
-		pending_action.clear()
-		banner_text = t("battle.not_enough_mana")
-		banner_color = CRIMSON
-		var card_rect := _card_visual_rect(runtime_card)
-		_queue_juice_event({"kind": "invalid", "position": card_rect.get_center(), "message": t("battle.not_enough_mana")})
-		_render_battle()
-		return
-	var banner_before := banner_text
-	var target_position := enemy_hero_anchor if enemy_hero else Vector2(640, 330)
-	if friendly and target_index >= 0 and target_index < player_board.size():
-		var friendly_rect := _unit_visual_rect(player_board[target_index])
-		target_position = friendly_rect.position + friendly_rect.size * 0.5
-	elif not enemy_hero and target_index >= 0 and target_index < enemy_board.size():
-		var enemy_rect := _unit_visual_rect(enemy_board[target_index])
-		target_position = enemy_rect.position + enemy_rect.size * 0.5
-	var source_rect := _card_visual_rect(runtime_card)
-	if not _pay_and_remove_hand_card(hand_index):
-		pending_action.clear()
-		return
-	_queue_juice_event({"kind": "card_played", "card_id": runtime_card.id, "from_rect": source_rect, "destination": target_position, "cost": int(definition.cost)})
-	if definition.effect == "target_enemy_damage":
-		if enemy_hero:
-			_damage_enemy_hero(definition.value)
-			_log(t("log.deals_damage", {"source": t(definition.name_key), "damage": int(definition.value), "target": enemy_name}))
-		elif target_index >= 0 and target_index < enemy_board.size():
-			var target := enemy_board[target_index]
-			_log(t("log.deals_damage", {"source": t(definition.name_key), "damage": int(definition.value), "target": t(target.name_key)}))
-			_damage_unit(target, definition.value, true)
-	elif definition.effect == "target_friend_buff" and friendly and target_index >= 0 and target_index < player_board.size():
-		var target := player_board[target_index]
-		target.attack += definition.value
-		target.health += definition.value
-		target.max_health += definition.value
-		_queue_juice_event({"kind": "buff", "uid": int(target.uid), "position": target_position, "amount": int(definition.value)})
-		_log(t("log.seasons", {"source": t(definition.name_key), "target": t(target.name_key), "value": int(definition.value)}))
-	player_discard.append(runtime_card)
-	_trigger_mise_engine(definition)
-	pending_action.clear()
-	if definition.effect == "target_enemy_damage" and not friendly and not enemy_hero:
-		_tutorial_complete_action("target_enemy")
-	if banner_text == banner_before:
-		banner_text = t("battle.your_turn_mana", {"mana": player_mana})
-		banner_color = TEAL
-	_remove_dead_units()
-	_render_battle()
-	_check_end_state()
+	_resolver().resolve_targeted_spell(target_index, friendly, enemy_hero)
 
 
 func use_hero_power() -> void:
@@ -1601,253 +1580,63 @@ func use_hero_power() -> void:
 
 
 func _pay_and_remove_hand_card(hand_index: int) -> bool:
-	if hand_index < 0 or hand_index >= player_hand.size():
-		return false
-	var definition := DB.card(player_hand[hand_index].id)
-	if int(definition.cost) > player_mana:
-		return false
-	player_mana -= definition.cost
-	player_hand.pop_at(hand_index)
-	return true
+	return _resolver().pay_and_remove_hand_card(hand_index)
 
 
 func _summon_unit(card_id: String, friendly: bool, trigger_on_play: bool) -> Dictionary:
-	var definition := DB.card(card_id)
-	var attack_multiplier: float
-	var health_multiplier: float
-	if friendly:
-		attack_multiplier = _consume_tweak_float(&"player.unit_attack_multiplier", 1.0)
-		health_multiplier = _consume_tweak_float(&"player.unit_health_multiplier", 1.0)
-	else:
-		attack_multiplier = _consume_tweak_float(&"enemy.unit_attack_multiplier", 1.0)
-		health_multiplier = _consume_tweak_float(&"enemy.unit_health_multiplier", 1.0)
-	var built := RULES.build_unit(
-		card_id,
-		definition,
-		friendly,
-		next_unit_uid,
-		attack_multiplier,
-		health_multiplier,
-		next_summon_attack_bonus,
-		current_encounter_id,
-		enemy_first_summon,
-		roundi(_consume_tweak_float(&"enemy.passive_strength_multiplier", 1.0)) if not friendly else 0
-	)
-	var unit: Dictionary = built.unit
-	next_unit_uid += 1
-	if built.bonus_consumed:
-		next_summon_attack_bonus = 0
-	if not friendly:
-		enemy_first_summon = false
-	if friendly:
-		player_board.append(unit)
-	else:
-		enemy_board.append(unit)
-	_queue_juice_event({
-		"kind": "summon",
-		"uid": int(unit.uid),
-		"friendly": friendly,
-		"card_id": card_id,
-		"rarity": String(definition.get("rarity", "common")),
-	})
-	if trigger_on_play:
-		_resolve_on_play(definition, friendly, unit)
-	return unit
+	return _resolver().summon_unit(card_id, friendly, trigger_on_play)
 
 
 func _resolve_on_play(definition: Dictionary, friendly: bool, source_unit: Dictionary = {}) -> void:
-	if not String(definition.get("effect", "")).is_empty():
-		_queue_juice_event({"kind": "trigger", "uid": int(source_unit.get("uid", -1)), "friendly": friendly, "name": t(String(definition.get("name_key", "juice.trigger")))})
-	match definition.get("effect", ""):
-		"armor_on_play":
-			_gain_player_armor(int(definition.value))
-		"hero_damage_on_play":
-			_damage_enemy_hero(definition.value)
-		"broth_on_play":
-			if _draw_player_card():
-				_heal_player(1)
-		"enemy_on_play_damage":
-			var enemy_before := enemy_health
-			enemy_health = maxi(0, enemy_health - definition.value)
-			if enemy_health < enemy_before:
-				_queue_juice_event({"kind": "hero_damage", "side": "enemy", "amount": enemy_before - enemy_health})
-		"enemy_heal_on_play":
-			var enemy_heal_before := enemy_health
-			enemy_health = mini(enemy_max_health, enemy_health + definition.value)
-			if enemy_health > enemy_heal_before:
-				_queue_juice_event({"kind": "heal", "side": "enemy", "amount": enemy_health - enemy_heal_before})
+	_resolver().resolve_on_play(definition, friendly, source_unit)
 
 
 func _resolve_unit_combat(attacker: Dictionary, defender: Dictionary, player_attacks: bool) -> void:
-	var damage := RULES.combat_damage(attacker, defender)
-	var attacker_rect := _unit_visual_rect(attacker)
-	var defender_rect := _unit_visual_rect(defender)
-	_queue_juice_event({
-		"kind": "attack",
-		"uid": int(attacker.uid),
-		"from_rect": attacker_rect,
-		"destination": defender_rect.position + defender_rect.size * 0.5,
-		"art": String(attacker.art),
-		"enemy": not player_attacks,
-	})
-	_damage_unit(defender, damage.to_defender, player_attacks)
-	_damage_unit(attacker, damage.to_attacker, false)
+	_resolver().resolve_unit_combat(attacker, defender, player_attacks)
 
 
 func _damage_unit(unit: Dictionary, amount: int, enemy_target: bool, force_precise_harvest := false) -> void:
-	amount = _consume_player_damage_amount(amount) if enemy_target else _enemy_damage_amount(amount)
-	var result := RULES.unit_damage(unit, amount)
-	var before: int = int(result.health_before)
-	var rect := _unit_visual_rect(unit)
-	var friendly := player_board.has(unit)
-	unit.health = result.health_after
-	var dead: bool = result.dead
-	_queue_juice_event({
-		"kind": "unit_damage",
-		"uid": int(unit.get("uid", -1)),
-		"position": rect.position + rect.size * 0.5,
-		"rect": rect,
-		"amount": amount,
-		"excess_damage": result.excess,
-		"health_before": before,
-		"max_health": int(unit.get("max_health", before)),
-		"art": String(unit.get("art", "")),
-		"friendly": friendly,
-		"dead": dead,
-	})
-	if enemy_target and unit.health <= 0:
-		_record_harvest(unit, amount, before, force_precise_harvest)
-	if dead:
-		_queue_juice_event({
-			"kind": "death",
-			"uid": int(unit.get("uid", -1)),
-			"position": rect.position + rect.size * 0.5,
-			"friendly": friendly,
-			"side": "player" if friendly else "enemy",
-		})
+	_resolver().damage_unit(unit, amount, enemy_target, force_precise_harvest)
 
 
 func _record_harvest(unit: Dictionary, amount: int, health_before: int, force_precise := false) -> void:
-	var ingredient := String(unit.get("ingredient", ""))
-	if ingredient.is_empty():
-		return
-	var tolerance := _consume_tweak_int(&"gameplay.precise_cut_tolerance", 0)
-	var kind := RULES.harvest_kind(amount, health_before, tolerance, force_precise)
-	if kind == "precise":
-		pantry[ingredient] = int(pantry.get(ingredient, 0)) + 1
-		precise_kills += 1
-		banner_text = t("battle.precise_harvest", {"ingredient": _ingredient_name(ingredient).to_upper()})
-		banner_color = TEAL
-		var precise_rect := _unit_visual_rect(unit)
-		_queue_juice_event({"kind": "precise_cut", "position": precise_rect.position + precise_rect.size * 0.5, "ingredient": ingredient})
-		_log(t("log.precise_harvest", {"ingredient": _ingredient_name(ingredient)}))
-	elif kind == "overkill":
-		overkills += 1
-		banner_text = t("battle.overkill_ruined")
-		banner_color = CRIMSON
-		var overkill_rect := _unit_visual_rect(unit)
-		_queue_juice_event({"kind": "overkill", "position": overkill_rect.position + overkill_rect.size * 0.5, "ingredient": ingredient})
-		_log(t("log.overkill_ruined", {"unit": t(unit.name_key)}))
+	_resolver().record_harvest(unit, amount, health_before, force_precise)
 
 
 func _trigger_mise_engine(played_definition: Dictionary) -> void:
-	if not RULES.mise_engine_triggers(int(played_definition.get("cost", MAX_MANA + 1)), player_board):
-		return
-	var mana_before := player_mana
-	player_mana = mini(player_max_mana, player_mana + 1)
-	var mana_restored := player_mana - mana_before
-	for unit in player_board:
-		if String(unit.get("id", "")) == "mise_the_thousand_handed" and int(unit.get("health", 0)) > 0:
-			_queue_juice_event({
-				"kind": "legendary_engine",
-				"uid": int(unit.uid),
-				"position": _unit_visual_rect(unit).get_center(),
-				"amount": mana_restored,
-			})
-			break
-	_draw_player_card()
-	_log(t("log.legendary_engine"))
+	_resolver().trigger_mise_engine(played_definition)
 
 
 func _remove_dead_units() -> void:
-	var living_player: Array[Dictionary] = []
-	for unit in player_board:
-		if unit.health > 0:
-			living_player.append(unit)
-	player_board = living_player
-	var living_enemy: Array[Dictionary] = []
-	for unit in enemy_board:
-		if unit.health > 0:
-			living_enemy.append(unit)
-	enemy_board = living_enemy
+	_resolver().remove_dead_units()
 
 
 func _damage_player(amount: int, enemy_source := false) -> void:
-	if enemy_source:
-		amount = _enemy_damage_amount(amount)
-	var result := RULES.hero_damage(player_health, player_armor, amount)
-	if result.absorbed > 0:
-		_queue_juice_event({"kind": "armor_absorb", "side": "player", "amount": result.absorbed})
-	if player_armor > 0 and result.armor == 0:
-		_queue_juice_event({"kind": "armor_break", "side": "player", "amount": player_armor})
-	player_armor = result.armor
-	player_health = result.health
-	if result.dealt > 0:
-		_queue_juice_event({"kind": "hero_damage", "side": "player", "amount": result.dealt})
+	_resolver().damage_player(amount, enemy_source)
 
 
 func _damage_enemy_hero(amount: int) -> void:
-	amount = _consume_player_damage_amount(amount)
-	var result := RULES.hero_damage(enemy_health, enemy_armor, amount)
-	if result.absorbed > 0:
-		_queue_juice_event({"kind": "armor_absorb", "side": "enemy", "amount": result.absorbed})
-	enemy_armor = result.armor
-	var before := enemy_health
-	enemy_health = result.health
-	if enemy_health < before:
-		_queue_juice_event({"kind": "hero_damage", "side": "enemy", "amount": before - enemy_health})
-	var enrage_threshold := _consume_tweak_float(&"enemy.enrage_threshold", 0.5)
-	if current_encounter_id == "banquet_tyrant" and not boss_enraged and enemy_health <= roundi(enemy_max_health * enrage_threshold):
-		boss_enraged = true
-		var enrage_bonus := _consume_tweak_int(&"enemy.enrage_stat_bonus", 1)
-		for unit in enemy_board:
-			unit.attack += enrage_bonus
-			unit.health += enrage_bonus
-			unit.max_health += enrage_bonus
-		_queue_juice_event({"kind": "boss_enrage"})
-		_log(t("log.tyrant_enrage", {"value": enrage_bonus}))
+	_resolver().damage_enemy_hero(amount)
 
 
 func _consume_player_damage_amount(amount: int) -> int:
-	_consume_tweak_float(&"player.outgoing_damage_multiplier", 1.0)
-	_consume_tweak_float(&"enemy.incoming_damage_multiplier", 1.0)
-	return _player_damage_amount(amount)
+	return _resolver().consume_player_damage_amount(amount)
 
 
 func _player_damage_amount(amount: int) -> int:
-	var multiplier := _tweak_float(&"player.outgoing_damage_multiplier", 1.0) * _tweak_float(&"enemy.incoming_damage_multiplier", 1.0)
-	return RULES.scaled_damage(amount, multiplier)
+	return _resolver().player_damage_amount(amount)
 
 
 func _enemy_damage_amount(amount: int) -> int:
-	return RULES.scaled_damage(amount, _consume_tweak_float(&"enemy.outgoing_damage_multiplier", 1.0))
+	return _resolver().enemy_damage_amount(amount)
 
 
 func _gain_player_armor(base_amount: int) -> int:
-	var result := RULES.gain_armor(player_armor, base_amount, _consume_tweak_float(&"player.armor_gain_multiplier", 1.0))
-	player_armor = result.armor
-	if result.gained > 0:
-		_queue_juice_event({"kind": "armor", "side": "player", "amount": result.gained})
-	return result.gained
+	return _resolver().gain_player_armor(base_amount)
 
 
 func _heal_player(base_amount: int) -> int:
-	var requested := maxi(0, roundi(float(base_amount) * _consume_tweak_float(&"player.healing_multiplier", 1.0)))
-	var result := RULES.heal(player_health, player_max_health, requested)
-	player_health = result.health
-	if result.healed > 0:
-		_queue_juice_event({"kind": "heal", "side": "player", "amount": result.healed})
-	return result.healed
+	return _resolver().heal_player(base_amount)
 
 
 func _draw_specific(card_id: String) -> bool:
@@ -1859,39 +1648,7 @@ func _draw_specific(card_id: String) -> bool:
 
 
 func _draw_player_card() -> bool:
-	var step := RULES.draw_step(
-		player_deck,
-		player_hand,
-		player_discard,
-		_consume_tweak_int(&"gameplay.max_hand_size", MAX_HAND),
-		fatigue,
-		_consume_tweak_int(&"gameplay.fatigue_base_damage", 1),
-		player_health,
-		_shuffle_gameplay
-	)
-	fatigue = int(step.fatigue)
-	match String(step.outcome):
-		"burned":
-			var burned: Dictionary = step.card
-			_log(t("log.card_burned", {"card": t(DB.card(burned.id).name_key)}))
-			_queue_juice_event({"kind": "burn", "card_id": String(burned.id), "position": _target_battle_zone(&"player_deck").get_center()})
-			return true
-		"fatigue":
-			_damage_player(int(step.damage))
-			_log(t("log.fatigue", {"damage": int(step.damage)}))
-			_queue_juice_event({"kind": "fatigue", "side": "player", "amount": int(step.damage)})
-			return player_health > 0
-		"none":
-			return true
-	if bool(step.get("reshuffled", false)):
-		_log(t("log.reshuffle"))
-		_queue_juice_event({"kind": "shuffle", "position": _target_battle_zone(&"player_deck").get_center()})
-	var drawn: Dictionary = step.card
-	var uid := int(drawn.get("uid", -1))
-	if uid >= 0 and screen_name == "battle" and not debug_fast and not suppress_juice and juice != null:
-		pending_draw_reveals[uid] = true
-	_queue_juice_event({"kind": "draw", "card_id": String(drawn.id), "uid": uid})
-	return true
+	return _resolver().draw_player_card()
 
 
 func _draw_enemy_card() -> void:

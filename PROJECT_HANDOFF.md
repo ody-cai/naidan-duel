@@ -30,14 +30,17 @@
 - 规则与数据校验：`"$GODOT" --headless --path . -s test/content_validation_test.gd`（或 `npm run validate:content`，需 Godot 在 PATH）。改卡牌、配方、文案、插画后先跑这个。
 - 规则数学单测：`"$GODOT" --headless --path . -s test/battle_rules_test.gd`
 - 存档续玩：`"$GODOT" --headless --path . -s test/run_save_test.gd`
+- 效果解析器单测（纯状态，无需场景）：`"$GODOT" --headless --path . -s test/card_effect_resolver_test.gd`
 - 其余场景测试在 `test/*_test.gd`，逐个用 `-s` 运行。**输出重定向到文件再读**：本机环境里 Godot 的 stdout 接管道会挂住。
 - `leaderboard_client_test.gd` 需要访问排行榜服务地址，离线环境会一直等，跳过。
 
 ## 2026-12 结构改动
 
-- `scripts/battle_rules.gd`（`EmberpanBattleRules`）：纯函数规则库与 `CARD_EFFECTS` 效果注册表。`card_game.gd` 的护甲/治疗/伤害/召唤构造/守卫/敌方选目标/抽牌疲劳/配方消耗/菜肴份数都走这里。**新增卡牌效果** = 在 `CARD_EFFECTS` 加一行 + 在 `card_game.gd` 对应分发函数加分支，`content_validation_test.gd` 会检查两边是否对上。
+- `scripts/battle_state.gd`（`NaidanBattleState`）与 `scripts/run_state.gd`（`NaidanRunState`）：战斗内与 run 级状态容器，纯数据。`card_game.gd` 里每个字段都保留为转发属性（`var player_health: int: get: return _battle.player_health …`），所以所有既有调用点（含测试）不用改。
+- `scripts/card_effect_resolver.gd`（`NaidanCardEffectResolver`）：战斗结算层。效果分发（`resolve_nontarget_card` / `resolve_targeted_spell` / `resolve_on_play`）、伤害/治疗/护甲/抽牌/疲劳、召唤、战斗互换、收割、传说引擎、Boss 狂暴都在这里，直接读写 `NaidanBattleState`/`NaidanRunState`。演出/文案/调参/随机走 `host`（游戏里是 `card_game`，单元测试里是假宿主）：`t`、`_log`、`_queue_juice_event`、`_consume_tweak_int/float`、`_tweak_int/float`、`_unit_visual_rect`、`_card_visual_rect`、`_ingredient_name`、`_shuffle_gameplay`、`_target_battle_zone`、`_update_run_dish_servings`、`_render_battle`、`_check_end_state`、`_tutorial_complete_action`、`_pending_spell_hand_index`，以及成员 `banner_text/banner_color/screen_name/debug_fast/suppress_juice/juice/pending_action/pending_draw_reveals/enemy_hero_anchor`。`card_game.gd` 里 `_damage_unit` 等 19 个同名函数是一行委托，保留调用点不变。
+- `scripts/battle_rules.gd`（`EmberpanBattleRules`）：纯函数规则库与 `CARD_EFFECTS` 效果注册表。**新增卡牌效果** = 在 `CARD_EFFECTS` 加一行 + 在 `card_effect_resolver.gd` 对应分发函数加分支，`content_validation_test.gd` 检查两边是否对上（分支扫描指向解析器，也扫解析器里的 `t("…")` 文案键）。
 - `scripts/run_save.gd`（`NaidanRunSave`）：可续玩 run 存档的纯模型（封套、版本迁移链、字段校验与清洗）。`card_game.gd` 在 `_post_render()` 里通过 `_checkpoint_run()` 写入 `user://naidan_run.json`，只在玩家可行动的稳定时刻或厨房/路线界面写；`_finish_run()` 与 `start_new_run()` 会清除它。标题界面有存档时出现「继续对决」（`TitleContinueButton`）。存档损坏/版本不符时拒绝并保留原文件，`has_resumable_run()` / `continue_run()` 不会改写它。
-- 规则执行仍写在 `card_game.gd` 的 `_resolve_nontarget_card` / `_resolve_targeted_spell` / `_resolve_on_play` 里（`_render_battle` 每次全量重建 UI），尚未拆成独立的 `BattleState` / `CardEffectResolver` 类；`card_game.gd` 仍是上帝类。
+- 尚未做：`card_game.gd` 仍是上帝类（约 5900 行，UI 每次 `_clear_ui()` 全量重建；敌方回合的 `await` 编排与教程、厨房/路线/结算界面仍在里面）。敌方 AI 的**决策**（`best_affordable_card`、`choose_enemy_attack_target`）在 `battle_rules.gd` 里，回合编排没有拆成 `EnemyAI`。
 
 ## 背景资料
 

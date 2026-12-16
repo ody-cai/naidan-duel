@@ -19,11 +19,13 @@ const DB := preload("res://scripts/card_database.gd")
 const RULES := preload("res://scripts/battle_rules.gd")
 const CATALOG_PATH := "res://localization/zh-CN.json"
 const GAME_SCRIPT_PATH := "res://scripts/card_game.gd"
+## Effect branches live in the resolver; card_game.gd only delegates to it.
+const RESOLVER_SCRIPT_PATH := "res://scripts/card_effect_resolver.gd"
 
 const DISPATCH_FUNCTIONS := {
-	"play": "_resolve_nontarget_card",
-	"targeted": "_resolve_targeted_spell",
-	"on_play": "_resolve_on_play",
+	"play": "resolve_nontarget_card",
+	"targeted": "resolve_targeted_spell",
+	"on_play": "resolve_on_play",
 }
 
 var failures: Array[String] = []
@@ -212,13 +214,17 @@ func _run() -> void:
 	var game_file := FileAccess.open(GAME_SCRIPT_PATH, FileAccess.READ)
 	var game_source := game_file.get_as_text() if game_file != null else ""
 	_expect(not game_source.is_empty(), "card_game.gd can be read")
+	var resolver_file := FileAccess.open(RESOLVER_SCRIPT_PATH, FileAccess.READ)
+	var resolver_source := resolver_file.get_as_text() if resolver_file != null else ""
+	_expect(not resolver_source.is_empty(), "card_effect_resolver.gd can be read")
 
-	_validate_effects(game_source)
+	_validate_effects(resolver_source)
 	for card_id: String in DB.CARDS:
 		_validate_card(card_id, DB.CARDS[card_id])
 	_validate_recipes()
 	_validate_encounters()
 	_validate_script_text_keys(game_source)
+	_validate_script_text_keys(resolver_source)
 	_validate_catalog()
 
 	for starter: String in DB.STARTER_DECK:
