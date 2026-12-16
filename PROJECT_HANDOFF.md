@@ -54,7 +54,7 @@
 - 组件现状：`battle_hud.gd`（HUD 顶部 + 控制栏 + 法力池/能量点）、`battle_field_view.gd`（手牌/场面/牌库）、`kitchen_view.gd`、`screens_view.gd`（路线/结算/路线卡/结算表/传说展示）、`overlay_view.gd`（服务记录/暂停/牌库/设置/规则/本地战绩）、`title_view.gd`。
 - 卡牌悬停预览（`show_card_preview`/`hide_card_preview`）与教程 callout（`render_tutorial`）已并入 `overlay_view.gd`，`card_game.gd` 同名函数为一行委托。
 - 现状：`card_game.gd` 约 4830 行，保留各界面编排（`_render_battle/_render_kitchen/_render_route/_render_end/_render_current_screen` 等）与通用 UI 构建工具函数（`_button`/`_place`/`_label`/`_style` 等）。
-- 组件场景化：六个视图组件均已是 `.tscn` 场景（`scenes/views/*.tscn`，根节点 Node 挂对应脚本），`card_game.gd` 用 `preload("…tscn").instantiate()` 并在 `_ready()` 里 `_install_views()` 作为子节点安装（节点名 KitchenView/BattleHud/BattleFieldView/OverlayView/ScreensView/TitleView）。**组件仍由 `render(host)` 接收宿主**：宿主提供状态、动作回调与通用 UI 工具函数（`_tweak_*`、`_on_juice_hover` 等仍与 card_game 状态深度耦合，彻底去掉 host 依赖需要单独重构为带属性绑定的控件层，尚未做）。
+- 组件场景化：六个视图组件均已是 `.tscn` 场景（`scenes/views/*.tscn`，根节点 Node 挂对应脚本），`card_game.gd` 用 `preload("…tscn").instantiate()` 并在 `_ready()` 里 `_install_views()` 作为子节点安装（节点名 KitchenView/BattleHud/BattleFieldView/OverlayView/ScreensView/TitleView）。**控件层**：`scripts/ui_kit.gd`（`NaidanUiKit`）持有全部通用 UI 构建工具（`_place/_place_on/_label/_button/_style/_set_font/_heading/_display_label/_panel/_panel_on/_board_on/_plank_on/_plaque/_place_plaque_on/_hud_readability_plate_on/_place_hud_label_on/_mana_readout/_chalk_rule/_vertical_scrim/_texture/_hud_label/_fit_*` 等共 28 个），不持有游戏状态；宿主只注入 `layer`、`tweak_fn`、`hover_handler`、`press_handler`、`click_handler` 五个钩子。`card_game.gd` 里同名函数均是一行委托；六个组件在 `_install_views()` 时拿到 `kit`，内部全部用 `kit._xxx(...)` / `kit.tweak_float(...)` 构建界面，不再回调宿主的构建函数。**仍直接读取 `host` 的**：游戏状态字段与动作/流程回调（如 `player_hand`、`_cook_recipe`、`_choose_route`），这部分属状态绑定，尚未改为参数/信号。
 
 ## 背景资料
 

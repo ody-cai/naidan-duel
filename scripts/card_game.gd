@@ -199,6 +199,8 @@ var _run := RUN_STATE.new()
 var _battle := BATTLE_STATE.new()
 const CARD_RESOLVER := preload("res://scripts/card_effect_resolver.gd")
 var _resolver_instance
+const UI_KIT := preload("res://scripts/ui_kit.gd")
+var _ui_kit_instance
 const ENEMY_AI := preload("res://scripts/enemy_ai.gd")
 var _enemy_ai := ENEMY_AI.new()
 ## Screen components are instanced from their own scenes (scenes/views/*.tscn)
@@ -401,8 +403,10 @@ func _ready() -> void:
 
 
 func _install_views() -> void:
+	var kit = _ui_kit()
 	var views: Array[Node] = [_kitchen_view, _battle_hud, _field_view, _overlay_view, _screens_view, _title_view]
 	for view: Node in views:
+		view.set("kit", kit)
 		if view.get_parent() == null:
 			add_child(view)
 
@@ -417,6 +421,7 @@ func _setup_presentation_layers() -> void:
 	screen_layer.pivot_offset = Vector2.ZERO
 	add_child(screen_layer)
 	_apply_battle_canvas_transform()
+	_ui_kit()
 
 	juice = JUICE_DIRECTOR.new()
 	juice.name = "JuiceLayer"
@@ -2557,6 +2562,26 @@ func _card_visual_rect(runtime_card: Dictionary) -> Rect2:
 	return visual_hand_positions.get(int(runtime_card.get("uid", -1)), Rect2(Vector2(570, 548), Vector2(138, 164)))
 
 
+## Control-layer toolkit (scripts/ui_kit.gd). Components receive it as `kit`
+## and call its construction helpers directly instead of calling back here.
+## The host only injects the presentation hooks the kit cannot know.
+func _ui_kit():
+	if _ui_kit_instance == null:
+		_ui_kit_instance = UI_KIT.new()
+		_ui_kit_instance.tweak_fn = Callable(self, "_tweak")
+		_ui_kit_instance.hover_handler = Callable(self, "_on_juice_hover")
+		_ui_kit_instance.press_handler = Callable(self, "_on_juice_press")
+		_ui_kit_instance.click_handler = Callable(self, "_play_click_sfx")
+	if _ui_kit_instance.layer != screen_layer:
+		_ui_kit_instance.layer = screen_layer
+	return _ui_kit_instance
+
+
+func _play_click_sfx() -> void:
+	if juice != null:
+		juice.play_sfx("click", -11.0)
+
+
 func _clear_ui() -> void:
 	_reset_card_drag()
 	_hide_card_preview()
@@ -2666,75 +2691,28 @@ func _add_background(texture: Texture2D, tint := Color(1, 1, 1, 1)) -> Control:
 
 
 func _place(control: Control, rect: Rect2) -> Control:
-	return _place_on(screen_layer, control, rect)
-
+	return _ui_kit()._place(control, rect)
 
 func _place_on(parent: Control, control: Control, rect: Rect2) -> Control:
-	control.position = rect.position
-	control.size = rect.size
-	parent.add_child(control)
-	control.pivot_offset = control.size * 0.5
-	return control
-
+	return _ui_kit()._place_on(parent, control, rect)
 
 func _panel(rect: Rect2, color := CONTENT_BG, border := COPPER, width := 2, radius := 14) -> Panel:
-	return _panel_on(screen_layer, rect, color, border, width, radius)
-
+	return _ui_kit()._panel(rect, color, border, width, radius)
 
 func _panel_on(parent: Control, rect: Rect2, color := CONTENT_BG, border := COPPER, width := 2, radius := 14) -> Panel:
-	var panel := Panel.new()
-	var panel_color: Color = color
-	if panel_color == CONTENT_BG:
-		panel_color.a = _tweak_float(&"ui.panel_opacity", CONTENT_BG.a)
-	panel.add_theme_stylebox_override("panel", _style(panel_color, border, width, radius))
-	_place_on(parent, panel, rect)
-	return panel
-
+	return _ui_kit()._panel_on(parent, rect, color, border, width, radius)
 
 func _hud_readability_plate_on(parent: Control, rect: Rect2, accent: Color, node_name: String, radius := 8) -> Panel:
-	var plate := Panel.new()
-	plate.name = node_name
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_theme_stylebox_override("panel", _style(HUD_DETAIL_BG, Color(accent, 0.58), 1, radius))
-	_place_on(parent, plate, rect)
-	return plate
-
+	return _ui_kit()._hud_readability_plate_on(parent, rect, accent, node_name, radius)
 
 func _label(text: String, font_size := 20, color := CREAM, alignment := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	var label := Label.new()
-	label.text = text
-	L10N.apply_font(label)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", maxi(8, roundi(font_size * _tweak_float(&"ui.font_scale", 1.0))))
-	label.add_theme_color_override("font_color", color)
-	label.horizontal_alignment = alignment
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return label
-
+	return _ui_kit()._label(text, font_size, color, alignment)
 
 func _hud_label(text: String, preferred_font_size: int, minimum_font_size: int, color: Color, alignment := HORIZONTAL_ALIGNMENT_CENTER, outline_size := 2) -> Label:
-	var label := _label(text, preferred_font_size, color, alignment)
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	label.max_lines_visible = 1
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE_COLOR)
-	label.add_theme_constant_override("outline_size", outline_size)
-	label.set_meta("hud_preferred_font_size", label.get_theme_font_size("font_size"))
-	label.set_meta("hud_minimum_font_size", maxi(8, minimum_font_size))
-	label.set_meta("hud_outline_size", outline_size)
-	return label
-
+	return _ui_kit()._hud_label(text, preferred_font_size, minimum_font_size, color, alignment, outline_size)
 
 func _place_hud_label_on(parent: Control, text: String, preferred_font_size: int, minimum_font_size: int, color: Color, rect: Rect2, node_name: String, alignment := HORIZONTAL_ALIGNMENT_CENTER, outline_size := 2) -> Label:
-	var label := _hud_label(text, preferred_font_size, minimum_font_size, color, alignment, outline_size)
-	label.name = node_name
-	label.set_meta("hud_assigned_size", rect.size)
-	_place_on(parent, label, rect)
-	_fit_hud_label(label)
-	return label
-
+	return _ui_kit()._place_hud_label_on(parent, text, preferred_font_size, minimum_font_size, color, rect, node_name, alignment, outline_size)
 
 func _embolden_hud_label(label: Label, strength := 1.0) -> Label:
 	var bold_font := FontVariation.new()
@@ -2747,66 +2725,22 @@ func _embolden_hud_label(label: Label, strength := 1.0) -> Label:
 
 ## Display-face label: one line, shrinks to its rect instead of wrapping (headings, names, big numbers).
 func _display_label(text: String, font: Font, font_size: int, color: Color, alignment := HORIZONTAL_ALIGNMENT_CENTER, outline_size := 3) -> Label:
-	var label := _label(text, font_size, color, alignment)
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	label.add_theme_font_override("font", font)
-	if outline_size > 0:
-		label.add_theme_color_override("font_outline_color", HUD_TEXT_OUTLINE_COLOR)
-		label.add_theme_constant_override("outline_size", outline_size)
-	return label
-
+	return _ui_kit()._display_label(text, font, font_size, color, alignment, outline_size)
 
 func _place_display_on(parent: Control, label: Label, rect: Rect2, minimum_font_size := 10) -> Label:
-	_place_on(parent, label, rect)
-	_fit_label_width(label, rect.size.x + 24.0, minimum_font_size)
-	return label
-
+	return _ui_kit()._place_display_on(parent, label, rect, minimum_font_size)
 
 func _heading(parent: Control, text: String, font_size: int, color: Color, rect: Rect2, alignment := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
-	return _place_display_on(parent, _display_label(text, L10N.HEADING_FONT_RESOURCE, font_size, color, alignment), rect, maxi(10, font_size - 10))
+	return _ui_kit()._heading(parent, text, font_size, color, rect, alignment)
 
-
-## Swap a label/button onto a display face and re-measure fitted HUD text with the new metrics.
 func _set_font(control: Control, font: Font) -> Control:
-	control.add_theme_font_override("font", font)
-	if control is Label and control.has_meta("hud_assigned_size"):
-		_fit_hud_label(control as Label)
-	return control
-
+	return _ui_kit()._set_font(control, font)
 
 func _fit_hud_label(label: Label) -> void:
-	var preferred_size := int(label.get_meta("hud_preferred_font_size", label.get_theme_font_size("font_size")))
-	var minimum_size := mini(preferred_size, int(label.get_meta("hud_minimum_font_size", 8)))
-	var outline_size := int(label.get_meta("hud_outline_size", 0))
-	var assigned_size: Vector2 = label.get_meta("hud_assigned_size", label.size)
-	var available_width := maxf(1.0, assigned_size.x - float(outline_size * 2 + 2))
-	var available_height := maxf(1.0, assigned_size.y - float(outline_size * 2 + 2))
-	var font := label.get_theme_font("font")
-	var resolved_size := preferred_size
-	while resolved_size > minimum_size:
-		var text_size := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, resolved_size)
-		if text_size.x <= available_width and font.get_height(resolved_size) <= available_height:
-			break
-		resolved_size -= 1
-	label.add_theme_font_size_override("font_size", resolved_size)
-	label.size = assigned_size
-	var resolved_text_size := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, resolved_size)
-	label.set_meta("hud_resolved_font_size", resolved_size)
-	label.set_meta(
-		"hud_text_fits",
-		resolved_text_size.x <= available_width and font.get_height(resolved_size) <= available_height
-	)
-
+	_ui_kit()._fit_hud_label(label)
 
 func _set_hud_intrinsic_minimum(label: Label, minimum_height := 0.0) -> void:
-	var font_size := label.get_theme_font_size("font_size")
-	var outline_size := int(label.get_meta("hud_outline_size", 0))
-	var text_size := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
-	label.custom_minimum_size = Vector2(
-		ceilf(text_size.x) + float(outline_size * 2 + 2),
-		maxf(minimum_height, ceilf(label.get_theme_font("font").get_height(font_size)) + float(outline_size * 2))
-	)
-
+	_ui_kit()._set_hud_intrinsic_minimum(label, minimum_height)
 
 func _fit_button_text(button: Button, preferred_font_size: int, minimum_font_size: int, horizontal_padding := 16.0, vertical_padding := 8.0) -> void:
 	var preferred_size := maxi(8, roundi(preferred_font_size * _tweak_float(&"ui.font_scale", 1.0)))
@@ -2902,35 +2836,7 @@ func _mana_cost_badge(cost: int, size: Vector2, font_size: int, affordable := tr
 
 
 func _mana_readout(value_text: String, font_size: int, color: Color, icon_size: float, prefix_text := "", suffix_text := "") -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = "ManaReadout"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 3)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.clip_contents = true
-	if not prefix_text.is_empty():
-		var prefix := _hud_label(prefix_text, font_size, maxi(9, font_size - 6), color, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		prefix.name = "ManaPrefix"
-		prefix.add_theme_font_override("font", L10N.HEADING_FONT_RESOURCE)
-		_set_hud_intrinsic_minimum(prefix, icon_size)
-		row.add_child(prefix)
-	var crystal := _texture(DB.art("juice_mana_burner"))
-	crystal.name = "ManaCrystalIcon"
-	crystal.custom_minimum_size = Vector2.ONE * icon_size
-	row.add_child(crystal)
-	if not value_text.is_empty():
-		var value := _hud_label(value_text, font_size + 2, maxi(9, font_size - 6), color, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		value.name = "ManaValue"
-		value.add_theme_font_override("font", L10N.NUMBER_FONT_RESOURCE)
-		_set_hud_intrinsic_minimum(value, icon_size)
-		row.add_child(value)
-	if not suffix_text.is_empty():
-		var suffix := _hud_label(suffix_text, font_size, maxi(9, font_size - 6), color, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		suffix.name = "ManaSuffix"
-		_set_hud_intrinsic_minimum(suffix, icon_size)
-		row.add_child(suffix)
-	return row
-
+	return _ui_kit()._mana_readout(value_text, font_size, color, icon_size, prefix_text, suffix_text)
 
 func _place_mana_readout_on(parent: Control, value_text: String, font_size: int, color: Color, icon_size: float, prefix_text: String, rect: Rect2, node_name: String) -> HBoxContainer:
 	var row := _mana_readout(value_text, font_size, color, icon_size, prefix_text)
@@ -3079,33 +2985,7 @@ func _line_edit(value: String, placeholder: String) -> LineEdit:
 
 
 func _button(text: String, callback: Callable, accent := COPPER, disabled := false) -> Button:
-	var button := Button.new()
-	button.text = text
-	L10N.apply_font(button)
-	button.disabled = disabled
-	button.add_theme_font_size_override("font_size", maxi(8, roundi(17 * _tweak_float(&"ui.font_scale", 1.0))))
-	button.add_theme_color_override("font_color", CREAM)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_stylebox_override("normal", _style(CONTENT_BG, accent, 2, 10))
-	button.add_theme_stylebox_override("hover", _style(CONTENT_BG, EMBER, 3, 10))
-	button.add_theme_stylebox_override("pressed", _style(CONTENT_BG, TEAL, 3, 10))
-	button.add_theme_stylebox_override("disabled", _style(CONTENT_BG, Color("#665A4C"), 1, 10))
-	button.add_theme_stylebox_override("focus", _golden_focus_style(10))
-	button.set_meta("juice_kind", "button")
-	button.set_meta("juice_accent", accent)
-	button.mouse_entered.connect(func(): _on_juice_hover(button, true))
-	button.mouse_exited.connect(func(): _on_juice_hover(button, false))
-	button.focus_entered.connect(func(): _on_juice_hover(button, true))
-	button.focus_exited.connect(func(): _on_juice_hover(button, false))
-	button.button_down.connect(func(): _on_juice_press(button, true))
-	button.button_up.connect(func(): _on_juice_press(button, false))
-	button.pressed.connect(func():
-		if juice != null:
-			juice.play_sfx("click", -11.0)
-		callback.call()
-	)
-	return button
-
+	return _ui_kit()._button(text, callback, accent, disabled)
 
 func _on_juice_hover(control: Control, entered: bool) -> void:
 	if not is_instance_valid(control):
@@ -3199,24 +3079,7 @@ func _hide_card_preview() -> void:
 	_overlay_view.hide_card_preview(self)
 
 func _style(color: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = border
-	style.border_width_left = width
-	style.border_width_top = width
-	style.border_width_right = width
-	style.border_width_bottom = width
-	var scaled_radius := maxi(0, roundi(radius * _tweak_float(&"ui.corner_radius_scale", 1.0)))
-	style.corner_radius_top_left = scaled_radius
-	style.corner_radius_top_right = scaled_radius
-	style.corner_radius_bottom_left = scaled_radius
-	style.corner_radius_bottom_right = scaled_radius
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	return style
-
+	return _ui_kit()._style(color, border, width, radius)
 
 func _card_cost_style(affordable: bool) -> StyleBoxFlat:
 	var border := GOLD if affordable else Color("#8C684C")
@@ -3241,12 +3104,7 @@ func _affordable_card_frame_style(border_width: int, shadow_size: int) -> StyleB
 
 
 func _golden_focus_style(radius: int, background_opacity := 0.90) -> StyleBoxFlat:
-	var style := _style(Color(0.16, 0.105, 0.045, background_opacity), Color.TRANSPARENT, 0, radius)
-	style.shadow_color = Color(GOLD, 0.44)
-	style.shadow_size = 7
-	style.shadow_offset = Vector2.ZERO
-	return style
-
+	return _ui_kit()._golden_focus_style(radius, background_opacity)
 
 func _end_turn_glow_style(border_width: int) -> StyleBoxFlat:
 	# A soft golden pill hugging the brass frame (not a boxed panel): no drawn border, a faint warm
@@ -3298,17 +3156,8 @@ func _shade_color(base: Color) -> Color:
 
 
 func _texture(texture: Texture2D, mode := TextureRect.STRETCH_KEEP_ASPECT_CENTERED) -> TextureRect:
-	var image := TextureRect.new()
-	image.texture = texture
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = mode
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return image
+	return _ui_kit()._texture(texture, mode)
 
-
-# ---------------------------------------------------------------- tavern presentation helpers
-
-## Focus a freshly built control only while it remains visible in the current screen tree.
 func _defer_focus(control: Control) -> void:
 	if is_instance_valid(control) and control.is_inside_tree() and control.is_visible_in_tree():
 		control.grab_focus()
@@ -3337,70 +3186,20 @@ func _modal_key() -> String:
 ## Dress a Button as a carved wooden plaque (sign | plate | chip | row). The plaque is a
 ## show_behind_parent child, so the Button keeps its text, focus, signals and node name.
 func _plaque(button: Button, variant := "plate", accent := TAVERN.BRASS, font_size := 17, chain_height := 0.0) -> Button:
-	_make_button_chromeless(button)
-	var plaque := TAVERN.Plaque.new()
-	plaque.variant = variant
-	plaque.accent = accent
-	plaque.chain_height = chain_height
-	plaque.notch = 12.0 if variant == "sign" else 6.0 if variant in ["chip", "row"] else 8.0
-	plaque.seed_value = TAVERN.seed_from(button.name + button.text + variant)
-	button.add_child(plaque)
-	button.add_theme_font_override("font", L10N.HEADING_FONT_RESOURCE)
-	button.add_theme_font_size_override("font_size", maxi(8, roundi(font_size * _tweak_float(&"ui.font_scale", 1.0))))
-	button.add_theme_color_override("font_color", CREAM)
-	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, Color("#FFF0C4"))
-	button.add_theme_color_override("font_disabled_color", Color(MUTED, 0.5))
-	button.add_theme_color_override("font_outline_color", Color("#120704"))
-	button.add_theme_constant_override("outline_size", 5 if variant == "sign" else 4)
-	button.set_meta("tavern_plaque", variant)
-	return button
-
+	return _ui_kit()._plaque(button, variant, accent, font_size, chain_height)
 
 func _fit_plaque_text(button: Button, preferred_font_size: int, minimum_font_size: int, horizontal_padding := 22.0) -> void:
-	var font := button.get_theme_font("font")
-	var resolved := maxi(8, roundi(preferred_font_size * _tweak_float(&"ui.font_scale", 1.0)))
-	var available := maxf(1.0, button.size.x - horizontal_padding * 2.0)
-	while resolved > minimum_font_size and font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, resolved).x > available:
-		resolved -= 1
-	button.clip_text = true
-	button.add_theme_font_size_override("font_size", resolved)
-
+	_ui_kit()._fit_plaque_text(button, preferred_font_size, minimum_font_size, horizontal_padding)
 
 func _place_plaque_on(parent: Control, button: Button, rect: Rect2, variant := "plate", accent := TAVERN.BRASS, font_size := 17) -> Button:
-	_plaque(button, variant, accent, font_size)
-	_place_on(parent, button, rect)
-	_fit_plaque_text(button, font_size, maxi(9, font_size - 6))
-	return button
+	return _ui_kit()._place_plaque_on(parent, button, rect, variant, accent, font_size)
 
-
-## Static wooden plank/banner (not a button) used for headers such as the kitchen banner.
 func _plank_on(parent: Control, rect: Rect2, variant := "sign", accent := TAVERN.BRASS, node_name := "TavernPlank") -> Control:
-	var plank := TAVERN.Plaque.new()
-	plank.name = node_name
-	plank.variant = variant
-	plank.accent = accent
-	plank.notch = 12.0 if variant == "sign" else 8.0
-	plank.seed_value = TAVERN.seed_from(node_name)
-	plank.show_behind_parent = false
-	_place_on(parent, plank, rect)
-	plank.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	plank.position = rect.position
-	plank.size = rect.size
-	return plank
-
+	return _ui_kit()._plank_on(parent, rect, variant, accent, node_name)
 
 func _board_on(parent: Control, rect: Rect2, accent := TAVERN.BRASS, hanging := false, node_name := "TavernBoard") -> Control:
-	var board := TAVERN.Board.new()
-	board.name = node_name
-	board.accent = accent
-	board.hanging = hanging
-	board.seed_value = TAVERN.seed_from(node_name + str(rect.size))
-	_place_on(parent, board, rect)
-	return board
+	return _ui_kit()._board_on(parent, rect, accent, hanging, node_name)
 
-
-## Blurred, vignetted dim behind a modal; fades in only when the modal first appears.
 func _modal_backdrop(parent: Control, color: Color, key: String) -> ColorRect:
 	var backdrop := ColorRect.new()
 	backdrop.name = "ModalBackdrop"
@@ -3547,31 +3346,11 @@ func _place_input_hints(rect: Rect2) -> Control:
 
 
 func _vertical_scrim(top: Color, bottom: Color) -> TextureRect:
-	var gradient := Gradient.new()
-	gradient.set_color(0, top)
-	gradient.set_color(1, bottom)
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0, 0)
-	texture.fill_to = Vector2(0, 1)
-	texture.width = 4
-	texture.height = 64
-	var rect := TextureRect.new()
-	rect.texture = texture
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
+	return _ui_kit()._vertical_scrim(top, bottom)
 
 func _chalk_rule() -> ColorRect:
-	var rule := ColorRect.new()
-	rule.color = Color(CREAM, 0.1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rule
+	return _ui_kit()._chalk_rule()
 
-
-## Subtitle ribbon: tracked display caps flanked by hairlines and diamond studs (no manual spaces).
 func _place_title_subtitle(text: String, y: float) -> void:
 	var font := L10N.HEADING_FONT_RESOURCE
 	var font_size := 22
@@ -3621,12 +3400,7 @@ func _place_title_subtitle(text: String, y: float) -> void:
 
 
 func _fit_label_width(label: Label, available_width: float, minimum_font_size: int) -> void:
-	var font := label.get_theme_font("font")
-	var font_size := label.get_theme_font_size("font_size")
-	while font_size > minimum_font_size and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > available_width - 24.0:
-		font_size -= 1
-	label.add_theme_font_size_override("font_size", font_size)
-
+	_ui_kit()._fit_label_width(label, available_width, minimum_font_size)
 
 func _title_button_style(background: Color, border: Color, width: int, radius: int, shadow := Color.TRANSPARENT, shadow_size := 0) -> StyleBoxFlat:
 	var style := _style(background, border, width, radius)
@@ -3916,9 +3690,7 @@ func _place_portrait_backdrop(parent: Control, rect: Rect2, node_name: String) -
 
 
 func _make_button_chromeless(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-
+	_ui_kit()._make_button_chromeless(button)
 
 func _noop() -> void:
 	pass

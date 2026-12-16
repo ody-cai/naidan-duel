@@ -21,6 +21,7 @@ const DECK_CRADLE_APERTURE_RECT := Rect2(37.5, 28.0, 54.5, 97.5)
 const PLAYER_DECK_LAYER_OFFSET := Vector2(3.0, 4.0)
 
 var host: Object
+var kit: Object
 
 
 func _hand_signature() -> String:
@@ -67,7 +68,7 @@ func render_hand(host_object: Object) -> void:
 		var card_button: Button = host._card_button(runtime_card, index, card_width, card_height, not host._has_pending_spell())
 		var normalized := 0.0 if host.player_hand.size() <= 1 else (float(index) / float(host.player_hand.size() - 1)) * 2.0 - 1.0
 		var rest_rotation := normalized * (0.075 if host.player_hand.size() <= 7 else 0.045) if host.motion_mode == JUICE_PROFILES.MOTION_FULL else 0.0
-		host._place(card_button, target_rect)
+		kit._place(card_button, target_rect)
 		card_button.z_index = index
 		card_button.rotation = rest_rotation
 		card_button.set_meta("juice_rest_rotation", rest_rotation)
@@ -142,7 +143,7 @@ func render_board_row(host_object: Object, board: Array[Dictionary], friendly: b
 				accent = Color.WHITE
 			var target_rect: Rect2 = slot_rects[slot]
 			var button: Button = host._unit_button(unit, friendly, slot, accent, target_rect.size.x)
-			host._place(button, target_rect)
+			kit._place(button, target_rect)
 			var uid := int(unit.get("uid", -1))
 			if uid >= 0:
 				host.unit_nodes_by_uid[uid] = button
@@ -169,31 +170,31 @@ func render_player_deck(host_object: Object) -> void:
 	display.set_meta("deck_count", host.player_deck.size())
 	var card_rect := Rect2(deck_rect.position + DECK_CARD_OVERSCAN_RECT.position, DECK_CARD_OVERSCAN_RECT.size)
 	display.set_meta("deck_stack_rect", card_rect)
-	host._place(display, Rect2(0, 0, 1280, 720))
-	host._heading(display, host.t("battle.your_deck"), 12, CREAM, Rect2(deck_rect.position + Vector2(0, -22), Vector2(deck_rect.size.x, 20)), HORIZONTAL_ALIGNMENT_CENTER)
+	kit._place(display, Rect2(0, 0, 1280, 720))
+	kit._heading(display, host.t("battle.your_deck"), 12, CREAM, Rect2(deck_rect.position + Vector2(0, -22), Vector2(deck_rect.size.x, 20)), HORIZONTAL_ALIGNMENT_CENTER)
 	if host.player_deck.is_empty():
-		var empty_label: Label = host._label(host.t("battle.empty_deck"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_label: Label = kit._label(host.t("battle.empty_deck"), 10, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		empty_label.name = "EmptyDeckSlot"
-		host._place_on(display, empty_label, Rect2(deck_rect.position + DECK_CRADLE_APERTURE_RECT.position, DECK_CRADLE_APERTURE_RECT.size))
+		kit._place_on(display, empty_label, Rect2(deck_rect.position + DECK_CRADLE_APERTURE_RECT.position, DECK_CRADLE_APERTURE_RECT.size))
 	else:
 		var visible_layers := mini(4, host.player_deck.size())
 		for layer in range(visible_layers - 1, 0, -1):
-			var card_back: TextureRect = host._texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+			var card_back: TextureRect = kit._texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 			card_back.name = "DeckCardBack%d" % layer
 			card_back.modulate = Color(0.78, 0.72, 0.72, 1.0) if layer > 0 else Color.WHITE
 			var layer_rect := Rect2(card_rect.position + PLAYER_DECK_LAYER_OFFSET * layer, card_rect.size)
-			host._place_on(display, card_back, layer_rect)
-	var cradle: TextureRect = host._texture(DB.art("hud_deck_cradle"))
+			kit._place_on(display, card_back, layer_rect)
+	var cradle: TextureRect = kit._texture(DB.art("hud_deck_cradle"))
 	cradle.name = "PlayerDeckCradle"
-	host._place_on(display, cradle, deck_rect)
+	kit._place_on(display, cradle, deck_rect)
 	if not host.player_deck.is_empty():
 		host._place_deck_face_cover(display, deck_rect.position, "Deck")
 
 	var count_badge := Panel.new()
 	count_badge.name = "DeckCountBadge"
-	count_badge.add_theme_stylebox_override("panel", host._style(Color("#F2100A18"), TEAL if not host.player_deck.is_empty() else MUTED, 2, 18))
+	count_badge.add_theme_stylebox_override("panel", kit._style(Color("#F2100A18"), TEAL if not host.player_deck.is_empty() else MUTED, 2, 18))
 	var count_rect := Rect2(deck_rect.position + Vector2(48, 116), Vector2(34, 26))
-	host._place_on(display, count_badge, count_rect)
-	host._place_on(display, host._display_label(str(host.player_deck.size()), L10N.NUMBER_FONT_RESOURCE, 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), count_rect)
+	kit._place_on(display, count_badge, count_rect)
+	kit._place_on(display, kit._display_label(str(host.player_deck.size()), L10N.NUMBER_FONT_RESOURCE, 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), count_rect)
 	host._tag_persistent_since("deck", signature, deck_start_index)
 

@@ -36,6 +36,7 @@ const HISTORY_TICKET_WIDTH_SCALE := 1.75
 const HISTORY_TICKET_TEXT_NUMBER_GAP := 0.0
 
 var host: Object
+var kit: Object
 
 
 ## Signature of everything the top HUD draws. When it matches the previous
@@ -78,41 +79,41 @@ func render_top_status(host_object: Object) -> void:
 
 	var opponent_station_rect: Rect2 = host._target_battle_zone(&"opponent_station")
 	var hero_legal: bool = not host.pending_action.is_empty() and host._first_guard_index(host.enemy_board) < 0 and (host.pending_action.get("kind") == "attack" or host.pending_action.get("effect") == "target_enemy_damage")
-	var enemy_station: Button = host._button("", host._on_enemy_hero_pressed, EMBER if hero_legal else CRIMSON)
+	var enemy_station: Button = kit._button("", host._on_enemy_hero_pressed, EMBER if hero_legal else CRIMSON)
 	enemy_station.name = "EnemyHeroStation"
 	enemy_station.clip_contents = true
 	enemy_station.z_index = 6
 	enemy_station.set_meta("juice_kind", "hero")
 	enemy_station.set_meta("hero_side", "enemy")
 	enemy_station.set_meta("legal_target", hero_legal)
-	host._make_button_chromeless(enemy_station)
-	host._place(enemy_station, opponent_station_rect)
+	kit._make_button_chromeless(enemy_station)
+	kit._place(enemy_station, opponent_station_rect)
 	_add_hero_station_contents(enemy_station, DB.art(DB.encounter(host.current_encounter_id).portrait), host.enemy_name, host.enemy_health, host.enemy_max_health, host.enemy_armor, CRIMSON, true)
 	host.enemy_hero_button = enemy_station
 	host.enemy_hero_anchor = host._control_rect_in_layer(enemy_station, host.screen_layer).get_center()
 
 	var passive_rect: Rect2 = host._target_battle_zone(&"passive")
-	var passive_button: Button = host._button("", host._noop, COPPER)
+	var passive_button: Button = kit._button("", host._noop, COPPER)
 	passive_button.name = "EnemyPassiveButton"
 	passive_button.tooltip_text = host.t("battle.enemy_skill", {"skill": host.enemy_passive})
 	passive_button.set_meta("cursor_mode", "inspect")
-	host._make_button_chromeless(passive_button)
-	host._place(passive_button, passive_rect)
+	kit._make_button_chromeless(passive_button)
+	kit._place(passive_button, passive_rect)
 	host._place_portrait_backdrop(passive_button, PASSIVE_PORTRAIT_BACKDROP_RECT, "PassivePortraitBackdrop")
-	host._place_on(passive_button, host._texture(DB.art("hud_passive_medallion_frame")), Rect2(Vector2.ZERO, passive_rect.size))
-	host._place_on(passive_button, host._texture(DB.art("juice_encounter_seal")), Rect2(18, 17, 34, 34))
+	kit._place_on(passive_button, kit._texture(DB.art("hud_passive_medallion_frame")), Rect2(Vector2.ZERO, passive_rect.size))
+	kit._place_on(passive_button, kit._texture(DB.art("juice_encounter_seal")), Rect2(18, 17, 34, 34))
 
 	var turn_rect: Rect2 = host._target_battle_zone(&"banner")
 	var turn_marker := Control.new()
 	turn_marker.name = "TurnMarker"
 	turn_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_marker.z_index = 14
-	host._place(turn_marker, turn_rect)
-	host._place_on(turn_marker, host._texture(DB.art("hud_turn_marker")), Rect2(Vector2.ZERO, turn_rect.size))
-	var turn_plate: Panel = host._hud_readability_plate_on(turn_marker, Rect2(29, 2, turn_rect.size.x - 58, 28), host.banner_color, "TurnBannerPlate", 9)
+	kit._place(turn_marker, turn_rect)
+	kit._place_on(turn_marker, kit._texture(DB.art("hud_turn_marker")), Rect2(Vector2.ZERO, turn_rect.size))
+	var turn_plate: Panel = kit._hud_readability_plate_on(turn_marker, Rect2(29, 2, turn_rect.size.x - 58, 28), host.banner_color, "TurnBannerPlate", 9)
 	var banner_mana: Dictionary = host._banner_mana_context()
 	if banner_mana.is_empty():
-		host._set_font(host._place_hud_label_on(turn_plate, host.banner_text, 13, 10, host.banner_color, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+		kit._set_font(kit._place_hud_label_on(turn_plate, host.banner_text, 13, 10, host.banner_color, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
 	else:
 		host._place_mana_readout_on(turn_plate, String(banner_mana.get("value", "")), 12, host.banner_color, 16.0, host.banner_text, Rect2(4, 2, turn_plate.size.x - 8, turn_plate.size.y - 4), "TurnBannerManaReadout")
 
@@ -122,7 +123,7 @@ func render_top_status(host_object: Object) -> void:
 	player_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	player_status_panel.clip_contents = true
 	player_status_panel.z_index = 12
-	host._place(player_status_panel, player_station_rect)
+	kit._place(player_status_panel, player_station_rect)
 	_add_hero_station_contents(player_status_panel, DB.art("chef_sama"), host.t("player.chef_sama"), host.player_health, host.player_max_health, host.player_armor, TEAL, false)
 	host.player_hero_control = player_status_panel
 	host.player_hero_anchor = host._control_rect_in_layer(player_status_panel, host.screen_layer).get_center()
@@ -132,16 +133,16 @@ func render_top_status(host_object: Object) -> void:
 	enemy_mana_pool.name = "EnemyManaPool"
 	enemy_mana_pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	enemy_mana_pool.clip_contents = true
-	host._place(enemy_mana_pool, opponent_mana_rect)
-	var enemy_mana_rack: TextureRect = host._texture(DB.art("hud_mana_rack_frame"))
+	kit._place(enemy_mana_pool, opponent_mana_rect)
+	var enemy_mana_rack: TextureRect = kit._texture(DB.art("hud_mana_rack_frame"))
 	enemy_mana_rack.name = "EnemyManaRackFrame"
-	host._place_on(enemy_mana_pool, enemy_mana_rack, Rect2(Vector2.ZERO, opponent_mana_rect.size))
-	var enemy_mana_crystal: TextureRect = host._texture(DB.art("juice_mana_burner"))
+	kit._place_on(enemy_mana_pool, enemy_mana_rack, Rect2(Vector2.ZERO, opponent_mana_rect.size))
+	var enemy_mana_crystal: TextureRect = kit._texture(DB.art("juice_mana_burner"))
 	enemy_mana_crystal.name = "EnemyManaCrystal"
-	host._place_on(enemy_mana_pool, enemy_mana_crystal, Rect2(14, 19, 34, 34))
-	var enemy_mana_readout: Panel = host._hud_readability_plate_on(enemy_mana_pool, Rect2(28, 25, 106, 30), CRIMSON, "EnemyManaReadoutPlate", 9)
-	enemy_mana_readout.add_theme_stylebox_override("panel", host._style(Color(HUD_DETAIL_BG, 1.0), Color(CRIMSON, 0.58), 1, 9))
-	host._set_font(host._place_hud_label_on(enemy_mana_readout, host.t("battle.enemy_mana", {"current": host.enemy_mana, "maximum": host.enemy_max_mana}), 15, 9, CREAM, Rect2(0, 3, enemy_mana_readout.size.x, 24), "EnemyManaValue", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	kit._place_on(enemy_mana_pool, enemy_mana_crystal, Rect2(14, 19, 34, 34))
+	var enemy_mana_readout: Panel = kit._hud_readability_plate_on(enemy_mana_pool, Rect2(28, 25, 106, 30), CRIMSON, "EnemyManaReadoutPlate", 9)
+	enemy_mana_readout.add_theme_stylebox_override("panel", kit._style(Color(HUD_DETAIL_BG, 1.0), Color(CRIMSON, 0.58), 1, 9))
+	kit._set_font(kit._place_hud_label_on(enemy_mana_readout, host.t("battle.enemy_mana", {"current": host.enemy_mana, "maximum": host.enemy_max_mana}), 15, 9, CREAM, Rect2(0, 3, enemy_mana_readout.size.x, 24), "EnemyManaValue", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
 	var enemy_pip_count := maxi(1, host.enemy_max_mana)
 	var enemy_pip_diameter := 8.0
 	var enemy_pip_width := enemy_pip_count * enemy_pip_diameter + maxi(0, enemy_pip_count - 1) * 4.0
@@ -161,39 +162,39 @@ func _render_opponent_deck() -> void:
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	display.set_meta("deck_count", host.enemy_deck.size())
 	display.set_meta("deck_stack_rect", Rect2(deck_rect.position + DECK_CARD_OVERSCAN_RECT.position, DECK_CARD_OVERSCAN_RECT.size))
-	host._place(display, deck_rect)
-	var cradle: TextureRect = host._texture(DB.art("hud_deck_cradle"))
+	kit._place(display, deck_rect)
+	var cradle: TextureRect = kit._texture(DB.art("hud_deck_cradle"))
 	cradle.name = "EnemyDeckCradle"
-	host._place_on(display, cradle, Rect2(Vector2.ZERO, deck_rect.size))
+	kit._place_on(display, cradle, Rect2(Vector2.ZERO, deck_rect.size))
 	if not host.enemy_deck.is_empty():
 		host._place_deck_face_cover(display, Vector2.ZERO, "EnemyDeck")
-	host._place_on(display, host._set_font(host._display_label(str(host.enemy_deck.size()), L10N.NUMBER_FONT_RESOURCE, 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE), Rect2(49, 92, 32, 20))
+	kit._place_on(display, kit._set_font(kit._display_label(str(host.enemy_deck.size()), L10N.NUMBER_FONT_RESOURCE, 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE), Rect2(49, 92, 32, 20))
 
 
 func _add_hero_station_contents(parent: Control, portrait_texture: Texture2D, display_name: String, health: int, maximum_health: int, armor: int, accent: Color, portrait_button := false) -> void:
-	var hero_frame: TextureRect = host._texture(DB.art("hud_hero_station_frame"))
+	var hero_frame: TextureRect = kit._texture(DB.art("hud_hero_station_frame"))
 	hero_frame.name = "HeroStationFrame"
-	host._place_on(parent, hero_frame, Rect2(Vector2.ZERO, parent.size))
+	kit._place_on(parent, hero_frame, Rect2(Vector2.ZERO, parent.size))
 	host._place_hero_portrait_backdrop(parent)
 	host._place_hero_neutral_covers(parent)
-	var portrait: TextureRect = host._texture(portrait_texture, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	var portrait: TextureRect = kit._texture(portrait_texture, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	portrait.name = "HeroPortrait"
-	host._place_on(parent, portrait, HERO_PORTRAIT_RECT)
+	kit._place_on(parent, portrait, HERO_PORTRAIT_RECT)
 	# The black shield inlays carry the stat glyph of the plate beneath them (Health left, Armor right).
 	for inlay: Array in [[HERO_NEUTRAL_COVER_LEFT_RECT, "icon_shield", "HeroHealthGlyph"], [HERO_NEUTRAL_COVER_RIGHT_RECT, "juice_armor_pan", "HeroArmorGlyph"]]:
 		var inlay_rect: Rect2 = inlay[0]
-		var glyph: TextureRect = host._texture(DB.art(inlay[1]))
+		var glyph: TextureRect = kit._texture(DB.art(inlay[1]))
 		glyph.name = inlay[2]
-		host._place_on(parent, glyph, Rect2(inlay_rect.position.x + inlay_rect.size.x * 0.5 - 12.0, inlay_rect.position.y + 1.0, 24, 24))
+		kit._place_on(parent, glyph, Rect2(inlay_rect.position.x + inlay_rect.size.x * 0.5 - 12.0, inlay_rect.position.y + 1.0, 24, 24))
 
-	var name_plate: Panel = host._hud_readability_plate_on(parent, Rect2(40, 0, 176, 24), accent, "HeroNamePlate", 9)
-	host._set_font(host._place_hud_label_on(name_plate, display_name, 14, 10, CREAM, Rect2(7, 1, 162, 22), "HeroNameLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NAME_FONT_RESOURCE)
+	var name_plate: Panel = kit._hud_readability_plate_on(parent, Rect2(40, 0, 176, 24), accent, "HeroNamePlate", 9)
+	kit._set_font(kit._place_hud_label_on(name_plate, display_name, 14, 10, CREAM, Rect2(7, 1, 162, 22), "HeroNameLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NAME_FONT_RESOURCE)
 
-	var health_plate: Panel = host._hud_readability_plate_on(parent, Rect2(8, 92, 112, 28), accent, "HeroHealthPlate", 10)
-	host._set_font(host._place_hud_label_on(health_plate, host.t("battle.health", {"current": health, "maximum": maximum_health}), 15, 10, accent.lightened(0.14), Rect2(6, 2, 100, 24), "HeroHealthLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	var health_plate: Panel = kit._hud_readability_plate_on(parent, Rect2(8, 92, 112, 28), accent, "HeroHealthPlate", 10)
+	kit._set_font(kit._place_hud_label_on(health_plate, host.t("battle.health", {"current": health, "maximum": maximum_health}), 15, 10, accent.lightened(0.14), Rect2(6, 2, 100, 24), "HeroHealthLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
 
-	var armor_plate: Panel = host._hud_readability_plate_on(parent, Rect2(136, 92, 112, 28), MUTED, "HeroArmorPlate", 10)
-	host._set_font(host._place_hud_label_on(armor_plate, host.t("battle.armor", {"armor": armor}), 14, 9, CREAM, Rect2(6, 2, 100, 24), "HeroArmorLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	var armor_plate: Panel = kit._hud_readability_plate_on(parent, Rect2(136, 92, 112, 28), MUTED, "HeroArmorPlate", 10)
+	kit._set_font(kit._place_hud_label_on(armor_plate, host.t("battle.armor", {"armor": armor}), 14, 9, CREAM, Rect2(6, 2, 100, 24), "HeroArmorLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
 	if portrait_button:
 		parent.tooltip_text = "%s · %s · %s" % [display_name, host.t("battle.health", {"current": health, "maximum": maximum_health}), host.t("battle.armor", {"armor": armor})]
 
@@ -208,7 +209,7 @@ func _render_opponent_hand() -> void:
 	hand_display.z_index = 5
 	hand_display.set_meta("hand_count", host.enemy_hand.size())
 	hand_display.set_meta("concealed", true)
-	host._place(hand_display, hand_rect)
+	kit._place(hand_display, hand_rect)
 	var visible_cards := mini(host.enemy_hand.size(), MAX_HAND)
 	var card_width := OPPONENT_HAND_CARD_SIZE.x
 	var card_height := OPPONENT_HAND_CARD_SIZE.y
@@ -217,15 +218,15 @@ func _render_opponent_hand() -> void:
 	var start_x := (hand_rect.size.x - total_width) * 0.5
 	for index in range(visible_cards):
 		var normalized := 0.0 if visible_cards <= 1 else (float(index) / float(visible_cards - 1)) * 2.0 - 1.0
-		var card_back: TextureRect = host._texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		var card_back: TextureRect = kit._texture(DB.art("juice_card_back"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		card_back.name = "ConcealedCardBack%d" % index
 		card_back.set_meta("concealed", true)
 		card_back.rotation = normalized * 0.12
 		card_back.pivot_offset = Vector2(card_width * 0.5, card_height)
 		card_back.z_index = index
 		var card_y := -card_height * 0.5 - absf(normalized) * OPPONENT_HAND_ARC_RISE
-		host._place_on(hand_display, card_back, Rect2(start_x + index * overlap, card_y, card_width, card_height))
-	host._place_on(hand_display, host._label(str(host.enemy_hand.size()), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(hand_rect.size.x * 0.5 - 18, hand_rect.size.y - 18, 36, 16))
+		kit._place_on(hand_display, card_back, Rect2(start_x + index * overlap, card_y, card_width, card_height))
+	kit._place_on(hand_display, kit._label(str(host.enemy_hand.size()), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(hand_rect.size.x * 0.5 - 18, hand_rect.size.y - 18, 36, 16))
 
 
 ## Battle control bar: player mana pool, hero power, end turn, pantry tray and
@@ -254,26 +255,26 @@ func render_controls(host_object: Object) -> void:
 		host._free_persistent_group("controls")
 	var controls_start_index: int = host.screen_layer.get_child_count()
 	var power_cost: int = host._tweak_int(&"player.hero_power_cost", 2)
-	var power_armor: int = maxi(0, roundi(host._tweak_int(&"player.hero_power_armor", 2) * host._tweak_float(&"player.armor_gain_multiplier", 1.0)))
+	var power_armor: int = maxi(0, roundi(host._tweak_int(&"player.hero_power_armor", 2) * kit.tweak_float(&"player.armor_gain_multiplier", 1.0)))
 	host._render_player_mana_pool()
 	var hero_power_rect: Rect2 = host._target_battle_zone(&"hero_power")
 	var hero_power_button: Button = host._hero_power_button(power_cost, power_armor, host.hero_power_used or host.player_mana < power_cost or not host._can_take_player_action() or host._has_pending_spell(), hero_power_rect.size.x)
 	hero_power_button.clip_text = true
-	host._place(hero_power_button, hero_power_rect)
+	kit._place(hero_power_button, hero_power_rect)
 	hero_power_button.z_index = 13
-	var end_turn_button: Button = host._button(host.t("battle.end_turn"), host.end_player_turn, EMBER, not host._can_take_player_action())
-	host._make_button_chromeless(end_turn_button)
+	var end_turn_button: Button = kit._button(host.t("battle.end_turn"), host.end_player_turn, EMBER, not host._can_take_player_action())
+	kit._make_button_chromeless(end_turn_button)
 	end_turn_button.clip_text = true
 	end_turn_button.add_theme_font_size_override("font_size", 1)
 	end_turn_button.add_theme_color_override("font_color", Color.TRANSPARENT)
-	host._place(end_turn_button, host._target_battle_zone(&"turn_control"))
+	kit._place(end_turn_button, host._target_battle_zone(&"turn_control"))
 	end_turn_button.name = "EndTurnButton"
-	var turn_frame: TextureRect = host._texture(DB.art("hud_end_turn_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	var turn_frame: TextureRect = kit._texture(DB.art("hud_end_turn_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	turn_frame.name = "EndTurnFrame"
 	turn_frame.modulate = Color.WHITE if not end_turn_button.disabled else Color(0.48, 0.44, 0.42, 0.82)
-	host._place_on(end_turn_button, turn_frame, Rect2(Vector2.ZERO, end_turn_button.size))
+	kit._place_on(end_turn_button, turn_frame, Rect2(Vector2.ZERO, end_turn_button.size))
 	var turn_color: Color = GOLD if not end_turn_button.disabled and not host._has_remaining_player_action() else CREAM if not end_turn_button.disabled else MUTED
-	host._set_font(host._place_hud_label_on(end_turn_button, host.t("battle.end_turn"), 15, 10, turn_color, Rect2(19, 34, end_turn_button.size.x - 38, 30), "EndTurnVisibleLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	kit._set_font(kit._place_hud_label_on(end_turn_button, host.t("battle.end_turn"), 15, 10, turn_color, Rect2(19, 34, end_turn_button.size.x - 38, 30), "EndTurnVisibleLabel", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
 	end_turn_button.set_meta("end_turn_recommended", not end_turn_button.disabled and not host._has_remaining_player_action())
 	var recommend_end_turn: bool = not end_turn_button.disabled and not host._has_remaining_player_action()
 	if recommend_end_turn:
@@ -283,49 +284,49 @@ func render_controls(host_object: Object) -> void:
 	var pantry_panel: Control = Control.new()
 	pantry_panel.name = "BattlePantryPanel"
 	pantry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	host._place(pantry_panel, pantry_rect)
-	host._place_on(pantry_panel, host._texture(DB.art("hud_pantry_tray_frame")), Rect2(Vector2.ZERO, pantry_rect.size))
-	host._set_font(host._place_hud_label_on(pantry_panel, host.t("kitchen.pantry"), 13, 10, CREAM, Rect2(24, 23, pantry_rect.size.x - 48, 22), "PantryTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	kit._place(pantry_panel, pantry_rect)
+	kit._place_on(pantry_panel, kit._texture(DB.art("hud_pantry_tray_frame")), Rect2(Vector2.ZERO, pantry_rect.size))
+	kit._set_font(kit._place_hud_label_on(pantry_panel, host.t("kitchen.pantry"), 13, 10, CREAM, Rect2(24, 23, pantry_rect.size.x - 48, 22), "PantryTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
 	host.pantry_ingredient_anchors.clear()
 	var battle_ingredients := ["fungus", "herb", "meat", "ember"]
 	for ingredient_index in range(battle_ingredients.size()):
 		var ingredient_id: String = battle_ingredients[ingredient_index]
 		var well_center := Vector2(41.0 + ingredient_index * 37.0, 77.0)
-		var ingredient_icon: TextureRect = host._texture(DB.art("ingredient_" + ingredient_id))
+		var ingredient_icon: TextureRect = kit._texture(DB.art("ingredient_" + ingredient_id))
 		ingredient_icon.name = "PantryIngredient_%s" % ingredient_id
 		ingredient_icon.set_meta("ingredient", ingredient_id)
 		var ingredient_icon_extent: float = PANTRY_EMBER_ICON_SIZE if ingredient_id == "ember" else PANTRY_INGREDIENT_ICON_SIZE
 		var ingredient_icon_size: Vector2 = Vector2.ONE * ingredient_icon_extent
 		var ingredient_icon_offset: Vector2 = PANTRY_EMBER_ICON_OFFSET if ingredient_id == "ember" else Vector2.ZERO
-		host._place_on(pantry_panel, ingredient_icon, Rect2(well_center - ingredient_icon_size * 0.5 + ingredient_icon_offset, ingredient_icon_size))
-		host._set_font(host._place_hud_label_on(pantry_panel, str(int(host.pantry[ingredient_id])), 12, 8, CREAM, Rect2(well_center + Vector2(6, 7), Vector2(23, 18)), "PantryIngredientCount_%s" % ingredient_id, HORIZONTAL_ALIGNMENT_CENTER, 1), L10N.NUMBER_FONT_RESOURCE)
+		kit._place_on(pantry_panel, ingredient_icon, Rect2(well_center - ingredient_icon_size * 0.5 + ingredient_icon_offset, ingredient_icon_size))
+		kit._set_font(kit._place_hud_label_on(pantry_panel, str(int(host.pantry[ingredient_id])), 12, 8, CREAM, Rect2(well_center + Vector2(6, 7), Vector2(23, 18)), "PantryIngredientCount_%s" % ingredient_id, HORIZONTAL_ALIGNMENT_CENTER, 1), L10N.NUMBER_FONT_RESOURCE)
 		host.pantry_ingredient_anchors[ingredient_id] = pantry_rect.position + well_center
-	host._place_hud_label_on(pantry_panel, host.t("battle.deck_discard", {"deck": host.player_deck.size(), "discard": host.player_discard.size()}), 9, 8, TEAL, Rect2(20, 113, pantry_rect.size.x - 40, 18), "PantryDeckDiscardLabel", HORIZONTAL_ALIGNMENT_CENTER, 1)
+	kit._place_hud_label_on(pantry_panel, host.t("battle.deck_discard", {"deck": host.player_deck.size(), "discard": host.player_discard.size()}), 9, 8, TEAL, Rect2(20, 113, pantry_rect.size.x - 40, 18), "PantryDeckDiscardLabel", HORIZONTAL_ALIGNMENT_CENTER, 1)
 	host.pantry_anchor = pantry_rect.position + Vector2(96, 77)
 
 	var history_rect: Rect2 = host._target_battle_zone(&"history_rail")
-	var history_button: Button = host._button("%s  ·  %d" % [host.t("history.heading"), host.history_events.size()], host._open_service_history, COPPER)
+	var history_button: Button = kit._button("%s  ·  %d" % [host.t("history.heading"), host.history_events.size()], host._open_service_history, COPPER)
 	history_button.name = "ServiceHistoryButton"
 	history_button.tooltip_text = host.t("history.open_tooltip")
-	host._make_button_chromeless(history_button)
+	kit._make_button_chromeless(history_button)
 	history_button.text = ""
 	history_button.add_theme_color_override("font_color", Color.TRANSPARENT)
-	host._place(history_button, history_rect)
+	kit._place(history_button, history_rect)
 	var ticket_width: float = (history_rect.size.x - 9) * HISTORY_TICKET_WIDTH_SCALE
-	host._set_font(host._place_hud_label_on(history_button, str(host.history_events.size()), 13, 8, CREAM, Rect2(4.5 + (ticket_width - 34) * 0.5, 0, 34, 20), "ServiceHistoryCount", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
+	kit._set_font(kit._place_hud_label_on(history_button, str(host.history_events.size()), 13, 8, CREAM, Rect2(4.5 + (ticket_width - 34) * 0.5, 0, 34, 20), "ServiceHistoryCount", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.NUMBER_FONT_RESOURCE)
 	var visible_history: int = mini(4, host.history_events.size())
 	for ticket_index in range(visible_history):
 		var item: Dictionary = host.history_events[host.history_events.size() - 1 - ticket_index]
 		var ticket_rect: Rect2 = Rect2(4.5, 19 + ticket_index * 66, ticket_width, 58.5)
-		var ticket_frame: TextureRect = host._texture(DB.art("hud_history_ticket_frame"), TextureRect.STRETCH_SCALE)
+		var ticket_frame: TextureRect = kit._texture(DB.art("hud_history_ticket_frame"), TextureRect.STRETCH_SCALE)
 		ticket_frame.name = "ServiceHistoryTicket_%d" % ticket_index
-		host._place_on(history_button, ticket_frame, ticket_rect)
+		kit._place_on(history_button, ticket_frame, ticket_rect)
 		var item_text_color: Color = HISTORY_PLAYER_DAMAGE_TEXT if bool(item.get("highlight_red", item.get("user_took_damage", false))) else Color.WHITE
-		var event_label: Label = host._place_hud_label_on(ticket_frame, String(item.get("event", "")), 9, 8, item_text_color, Rect2(9, 15, ticket_rect.size.x - 18, 18), "ServiceHistoryEvent_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
-		host._set_font(event_label, L10N.BUTTON_FONT_RESOURCE)
+		var event_label: Label = kit._place_hud_label_on(ticket_frame, String(item.get("event", "")), 9, 8, item_text_color, Rect2(9, 15, ticket_rect.size.x - 18, 18), "ServiceHistoryEvent_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
+		kit._set_font(event_label, L10N.BUTTON_FONT_RESOURCE)
 		var amount: int = int(item.get("value", 0))
-		var amount_label: Label = host._place_hud_label_on(ticket_frame, "%+d" % amount if amount != 0 else "—", 11, 8, Color.WHITE, Rect2(12, 33, ticket_rect.size.x - 24, 18), "ServiceHistoryAmount_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
-		host._set_font(amount_label, L10N.NUMBER_FONT_RESOURCE)
+		var amount_label: Label = kit._place_hud_label_on(ticket_frame, "%+d" % amount if amount != 0 else "—", 11, 8, Color.WHITE, Rect2(12, 33, ticket_rect.size.x - 24, 18), "ServiceHistoryAmount_%d" % ticket_index, HORIZONTAL_ALIGNMENT_CENTER, 1)
+		kit._set_font(amount_label, L10N.NUMBER_FONT_RESOURCE)
 		var event_line_height: float = event_label.get_theme_font("font").get_height(event_label.get_theme_font_size("font_size"))
 		var amount_line_height: float = amount_label.get_theme_font("font").get_height(amount_label.get_theme_font_size("font_size"))
 		var line_center_distance: float = (event_line_height + amount_line_height) * 0.5 + HISTORY_TICKET_TEXT_NUMBER_GAP
@@ -343,7 +344,7 @@ func render_resource_pips_on(host_object: Object, parent: Control, start: Vector
 		var lit := index < value
 		pip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		host._place_on(parent, pip, Rect2(start + Vector2(index * (diameter + 4.0), 0), Vector2(diameter, diameter)))
+		kit._place_on(parent, pip, Rect2(start + Vector2(index * (diameter + 4.0), 0), Vector2(diameter, diameter)))
 		var gem := TAVERN.Gem.new()
 		gem.color = color
 		gem.lit = lit
@@ -360,29 +361,29 @@ func render_player_mana_pool(host_object: Object) -> void:
 	pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pool.clip_contents = true
 	pool.set_meta("mana_glowing", glowing)
-	host._place(pool, mana_rect)
-	var rack: TextureRect = host._texture(DB.art("hud_mana_rack_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	kit._place(pool, mana_rect)
+	var rack: TextureRect = kit._texture(DB.art("hud_mana_rack_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	rack.name = "PlayerManaRackFrame"
 	rack.modulate = Color("#D9FAFF") if glowing else Color.WHITE
-	host._place_on(pool, rack, Rect2(Vector2(0, -5), mana_rect.size))
+	kit._place_on(pool, rack, Rect2(Vector2(0, -5), mana_rect.size))
 
 	var mana_readout_center_x: float = mana_rect.size.x * 0.5
 	var mana_value_center_x: float = mana_readout_center_x + 5.5
 	var mana_value_plate_size: Vector2 = Vector2(76, 40)
-	var mana_value_plate: Panel = host._hud_readability_plate_on(pool, Rect2(mana_value_center_x - mana_value_plate_size.x * 0.5, 26, mana_value_plate_size.x, mana_value_plate_size.y), MANA_BLUE, "PlayerManaValuePlate", 13)
-	mana_value_plate.add_theme_stylebox_override("panel", host._style(Color(HUD_DETAIL_BG, 1.0), Color(MANA_BLUE, 0.58), 1, 13))
-	var value: Label = host._place_hud_label_on(mana_value_plate, host.t("battle.mana", {"current": host.player_mana, "maximum": host.player_max_mana}), 30, 18, Color.WHITE, Rect2(3, 0, mana_value_plate_size.x - 6, mana_value_plate_size.y), "PlayerManaValue", HORIZONTAL_ALIGNMENT_CENTER, 1)
-	host._set_font(value, L10N.NUMBER_FONT_RESOURCE)
+	var mana_value_plate: Panel = kit._hud_readability_plate_on(pool, Rect2(mana_value_center_x - mana_value_plate_size.x * 0.5, 26, mana_value_plate_size.x, mana_value_plate_size.y), MANA_BLUE, "PlayerManaValuePlate", 13)
+	mana_value_plate.add_theme_stylebox_override("panel", kit._style(Color(HUD_DETAIL_BG, 1.0), Color(MANA_BLUE, 0.58), 1, 13))
+	var value: Label = kit._place_hud_label_on(mana_value_plate, host.t("battle.mana", {"current": host.player_mana, "maximum": host.player_max_mana}), 30, 18, Color.WHITE, Rect2(3, 0, mana_value_plate_size.x - 6, mana_value_plate_size.y), "PlayerManaValue", HORIZONTAL_ALIGNMENT_CENTER, 1)
+	kit._set_font(value, L10N.NUMBER_FONT_RESOURCE)
 	value.add_theme_color_override("font_outline_color", Color("#D8100A18"))
 
 	var title_plate_size: Vector2 = Vector2(128, 33)
-	var title_plate: Panel = host._hud_readability_plate_on(pool, Rect2(mana_readout_center_x - title_plate_size.x * 0.5, 2, title_plate_size.x, title_plate_size.y), MANA_BLUE, "PlayerManaTitlePlate", 8)
-	host._set_font(host._place_hud_label_on(title_plate, host.t("battle.mana_pool"), 16, 14, CREAM, Rect2(6, 2, title_plate_size.x - 12, title_plate_size.y - 4), "PlayerManaPoolTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+	var title_plate: Panel = kit._hud_readability_plate_on(pool, Rect2(mana_readout_center_x - title_plate_size.x * 0.5, 2, title_plate_size.x, title_plate_size.y), MANA_BLUE, "PlayerManaTitlePlate", 8)
+	kit._set_font(kit._place_hud_label_on(title_plate, host.t("battle.mana_pool"), 16, 14, CREAM, Rect2(6, 2, title_plate_size.x - 12, title_plate_size.y - 4), "PlayerManaPoolTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
 
-	var player_mana_crystal: TextureRect = host._texture(DB.art("juice_mana_burner"))
+	var player_mana_crystal: TextureRect = kit._texture(DB.art("juice_mana_burner"))
 	player_mana_crystal.name = "PlayerManaCrystal"
 	player_mana_crystal.modulate = Color("#D9FAFF") if glowing else Color.WHITE
-	host._place_on(pool, player_mana_crystal, Rect2(18, 25, 44, 44))
+	kit._place_on(pool, player_mana_crystal, Rect2(18, 25, 44, 44))
 
 	var pip_count: int = maxi(1, host.player_max_mana)
 	var pip_diameter: float = 10.0
