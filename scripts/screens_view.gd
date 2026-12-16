@@ -76,3 +76,94 @@ func render_end(host_object: Object) -> void:
 
 
 ## Result reveal: the score ticks up from zero and the earned stars pop in one after another.
+
+
+func render_route_card(host_object: Object, encounter_id: String, rect: Rect2, route_name: String, description: String) -> void:
+	host = host_object
+	var encounter: Dictionary = DB.encounter(encounter_id)
+	var button: Button = host._button("", func(): host._choose_route(encounter_id), EMBER)
+	button.set_meta("juice_kind", "route")
+	host._plaque(button, "panel", EMBER if encounter_id == "ember_butcher" else TEAL)
+	host._place(button, rect)
+	var portrait: TextureRect = host._texture(DB.art(encounter.portrait))
+	portrait.position = Vector2(44, 20)
+	portrait.size = Vector2(rect.size.x - 88, 310)
+	button.add_child(portrait)
+	var seal: TextureRect = host._texture(DB.art("juice_encounter_seal"))
+	seal.position = Vector2(rect.size.x - 88, 18)
+	seal.size = Vector2(62, 62)
+	button.add_child(seal)
+	var knife: TextureRect = host._texture(DB.art("juice_selection_knife"))
+	knife.position = Vector2(18, 312)
+	knife.size = Vector2(96, 46)
+	knife.rotation = -0.16
+	button.add_child(knife)
+	var route: Label = host._display_label(route_name, L10N.HEADING_FONT_RESOURCE, 25, EMBER, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	route.position = Vector2(20, 333)
+	route.size = Vector2(rect.size.x - 40, 38)
+	route.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(route)
+	var title: Label = host._display_label(host.t(encounter.name_key), L10N.NAME_FONT_RESOURCE, 20, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	title.position = Vector2(20, 372)
+	title.size = Vector2(rect.size.x - 40, 32)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(title)
+	var desc: Label = host._label(host.t("route.card_description", {"description": description, "passive": host.t(encounter.passive_key)}), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	desc.position = Vector2(42, 404)
+	desc.size = Vector2(rect.size.x - 84, 84)
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(desc)
+
+
+func render_end_summary_table(host_object: Object, summary: String, rect: Rect2) -> void:
+	host = host_object
+	var table: Control = Control.new()
+	table.name = "RunSummaryTable"
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host._place(table, rect)
+
+	var rows: PackedStringArray = summary.split("\n", false)
+	var row_height: float = rect.size.y / maxf(1.0, float(rows.size()))
+	var label_width: float = 170.0
+	var column_gap: float = 12.0
+	var value_x: float = label_width + column_gap
+	for index in range(rows.size()):
+		var row: String = String(rows[index])
+		var separator: int = row.find("  ")
+		var label_text: String = row.strip_edges()
+		var value_text: String = ""
+		if separator >= 0:
+			label_text = row.substr(0, separator).strip_edges()
+			value_text = row.substr(separator).strip_edges()
+
+		var row_y: float = index * row_height
+		var label: Label = host._label(label_text, 15, MUTED)
+		label.name = "Label%d" % index
+		host._place_on(table, label, Rect2(0, row_y, label_width, row_height))
+		var value: Label = host._label(value_text, 15, MUTED)
+		value.name = "Value%d" % index
+		host._place_on(table, value, Rect2(value_x, row_y, rect.size.x - value_x, row_height))
+
+
+func render_victory_legendary_showcase(host_object: Object) -> void:
+	host = host_object
+	var legendary_ids: Array[String] = []
+	for card_id in DB.LEGENDARY_REWARDS:
+		if host.claimed_legendary_ids.has(card_id):
+			legendary_ids.append(card_id)
+	if legendary_ids.is_empty():
+		return
+	var showcase: Control = Control.new()
+	showcase.name = "VictoryLegendaryShowcase"
+	showcase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host._place(showcase, Rect2(172, 92, 936, 36))
+	host._heading(showcase, host.t("end.legendary_service"), 14, GOLD, Rect2(0, 4, 180, 28), HORIZONTAL_ALIGNMENT_CENTER)
+	var gap: float = 10.0
+	var chip_width: float = (showcase.size.x - 190.0 - gap * float(legendary_ids.size() - 1)) / float(legendary_ids.size())
+	for index in range(legendary_ids.size()):
+		var card_id: String = legendary_ids[index]
+		var definition: Dictionary = DB.card(card_id)
+		var x: float = 190.0 + index * (chip_width + gap)
+		host._panel_on(showcase, Rect2(x, 0, chip_width, 36), Color(0.03, 0.015, 0.045, 0.92), GOLD, 1, 9)
+		host._place_on(showcase, host._texture(DB.art(definition.art)), Rect2(x + 5, 3, 27, 30))
+		host._place_on(showcase, host._label(host.t(definition.name_key), 12, CREAM, HORIZONTAL_ALIGNMENT_CENTER), Rect2(x + 36, 5, chip_width - 42, 26))

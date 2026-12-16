@@ -3999,19 +3999,7 @@ func _render_resource_pips(start: Vector2, value: int, maximum: int, color: Colo
 
 
 func _render_resource_pips_on(parent: Control, start: Vector2, value: int, maximum: int, color: Color, diameter := 12.0) -> void:
-	for index in range(maximum):
-		var pip := Panel.new()
-		pip.name = "ResourcePip%d" % index
-		var lit := index < value
-		pip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place_on(parent, pip, Rect2(start + Vector2(index * (diameter + 4.0), 0), Vector2(diameter, diameter)))
-		var gem := TAVERN.Gem.new()
-		gem.color = color
-		gem.lit = lit
-		gem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pip.add_child(gem)
-
+	_battle_hud.render_resource_pips_on(self, parent, start, value, maximum, color, diameter)
 
 func _banner_mana_context() -> Dictionary:
 	if banner_text == t("battle.your_turn_mana", {"mana": player_mana}):
@@ -4512,41 +4500,7 @@ func _render_battle_controls() -> void:
 	_battle_hud.render_controls(self)
 
 func _render_player_mana_pool() -> void:
-	var mana_rect := _target_battle_zone(&"player_mana")
-	var glowing := player_mana > 1
-	var pool := Control.new()
-	pool.name = "PlayerManaPool"
-	pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pool.clip_contents = true
-	pool.set_meta("mana_glowing", glowing)
-	_place(pool, mana_rect)
-	var rack := _texture(DB.art("hud_mana_rack_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	rack.name = "PlayerManaRackFrame"
-	rack.modulate = Color("#D9FAFF") if glowing else Color.WHITE
-	_place_on(pool, rack, Rect2(Vector2(0, -5), mana_rect.size))
-
-	var mana_readout_center_x := mana_rect.size.x * 0.5
-	var mana_value_center_x := mana_readout_center_x + 5.5
-	var mana_value_plate_size := Vector2(76, 40)
-	var mana_value_plate := _hud_readability_plate_on(pool, Rect2(mana_value_center_x - mana_value_plate_size.x * 0.5, 26, mana_value_plate_size.x, mana_value_plate_size.y), MANA_BLUE, "PlayerManaValuePlate", 13)
-	mana_value_plate.add_theme_stylebox_override("panel", _style(Color(HUD_DETAIL_BG, 1.0), Color(MANA_BLUE, 0.58), 1, 13))
-	var value := _place_hud_label_on(mana_value_plate, t("battle.mana", {"current": player_mana, "maximum": player_max_mana}), 30, 18, Color.WHITE, Rect2(3, 0, mana_value_plate_size.x - 6, mana_value_plate_size.y), "PlayerManaValue", HORIZONTAL_ALIGNMENT_CENTER, 1)
-	_set_font(value, L10N.NUMBER_FONT_RESOURCE)
-	value.add_theme_color_override("font_outline_color", Color("#D8100A18"))
-
-	var title_plate_size := Vector2(128, 33)
-	var title_plate := _hud_readability_plate_on(pool, Rect2(mana_readout_center_x - title_plate_size.x * 0.5, 2, title_plate_size.x, title_plate_size.y), MANA_BLUE, "PlayerManaTitlePlate", 8)
-	_set_font(_place_hud_label_on(title_plate, t("battle.mana_pool"), 16, 14, CREAM, Rect2(6, 2, title_plate_size.x - 12, title_plate_size.y - 4), "PlayerManaPoolTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
-
-	var player_mana_crystal := _texture(DB.art("juice_mana_burner"))
-	player_mana_crystal.name = "PlayerManaCrystal"
-	player_mana_crystal.modulate = Color("#D9FAFF") if glowing else Color.WHITE
-	_place_on(pool, player_mana_crystal, Rect2(18, 25, 44, 44))
-
-	var pip_count := maxi(1, player_max_mana)
-	var pip_diameter := 10.0
-	var pip_width := pip_count * pip_diameter + maxi(0, pip_count - 1) * 4.0
-	_render_resource_pips_on(pool, Vector2((mana_rect.size.x - pip_width) * 0.5, 71), player_mana, pip_count, MANA_BLUE, pip_diameter)
+	_battle_hud.render_player_mana_pool(self)
 
 func _open_service_history() -> void:
 	if screen_name != "battle" or service_history_open:
@@ -4587,40 +4541,7 @@ func _render_route() -> void:
 	_screens_view.render_route(self)
 
 func _render_route_card(encounter_id: String, rect: Rect2, route_name: String, description: String) -> void:
-	var encounter := DB.encounter(encounter_id)
-	var button := _button("", func(): _choose_route(encounter_id), EMBER)
-	button.set_meta("juice_kind", "route")
-	_plaque(button, "panel", EMBER if encounter_id == "ember_butcher" else TEAL)
-	_place(button, rect)
-	var portrait := _texture(DB.art(encounter.portrait))
-	portrait.position = Vector2(44, 20)
-	portrait.size = Vector2(rect.size.x - 88, 310)
-	button.add_child(portrait)
-	var seal := _texture(DB.art("juice_encounter_seal"))
-	seal.position = Vector2(rect.size.x - 88, 18)
-	seal.size = Vector2(62, 62)
-	button.add_child(seal)
-	var knife := _texture(DB.art("juice_selection_knife"))
-	knife.position = Vector2(18, 312)
-	knife.size = Vector2(96, 46)
-	knife.rotation = -0.16
-	button.add_child(knife)
-	var route := _display_label(route_name, L10N.HEADING_FONT_RESOURCE, 25, EMBER, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	route.position = Vector2(20, 333)
-	route.size = Vector2(rect.size.x - 40, 38)
-	route.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(route)
-	var title := _display_label(t(encounter.name_key), L10N.NAME_FONT_RESOURCE, 20, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	title.position = Vector2(20, 372)
-	title.size = Vector2(rect.size.x - 40, 32)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(title)
-	var desc := _label(t("route.card_description", {"description": description, "passive": t(encounter.passive_key)}), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	desc.position = Vector2(42, 404)
-	desc.size = Vector2(rect.size.x - 84, 84)
-	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(desc)
-
+	_screens_view.render_route_card(self, encounter_id, rect, route_name, description)
 
 func _render_end() -> void:
 	_screens_view.render_end(self)
@@ -4662,56 +4583,10 @@ func _reveal_run_result(score_label: Label, stars: Control) -> void:
 
 
 func _render_victory_legendary_showcase() -> void:
-	var legendary_ids: Array[String] = []
-	for card_id in DB.LEGENDARY_REWARDS:
-		if claimed_legendary_ids.has(card_id):
-			legendary_ids.append(card_id)
-	if legendary_ids.is_empty():
-		return
-	var showcase := Control.new()
-	showcase.name = "VictoryLegendaryShowcase"
-	showcase.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(showcase, Rect2(172, 92, 936, 36))
-	_heading(showcase, t("end.legendary_service"), 14, GOLD, Rect2(0, 4, 180, 28), HORIZONTAL_ALIGNMENT_CENTER)
-	var gap := 10.0
-	var chip_width := (showcase.size.x - 190.0 - gap * float(legendary_ids.size() - 1)) / float(legendary_ids.size())
-	for index in range(legendary_ids.size()):
-		var card_id := legendary_ids[index]
-		var definition := DB.card(card_id)
-		var x := 190.0 + index * (chip_width + gap)
-		_panel_on(showcase, Rect2(x, 0, chip_width, 36), Color(0.03, 0.015, 0.045, 0.92), GOLD, 1, 9)
-		_place_on(showcase, _texture(DB.art(definition.art)), Rect2(x + 5, 3, 27, 30))
-		_place_on(showcase, _label(t(definition.name_key), 12, CREAM, HORIZONTAL_ALIGNMENT_CENTER), Rect2(x + 36, 5, chip_width - 42, 26))
-
+	_screens_view.render_victory_legendary_showcase(self)
 
 func _render_end_summary_table(summary: String, rect: Rect2) -> void:
-	var table := Control.new()
-	table.name = "RunSummaryTable"
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(table, rect)
-
-	var rows := summary.split("\n", false)
-	var row_height := rect.size.y / maxf(1.0, float(rows.size()))
-	var label_width := 170.0
-	var column_gap := 12.0
-	var value_x := label_width + column_gap
-	for index in range(rows.size()):
-		var row := String(rows[index])
-		var separator := row.find("  ")
-		var label_text := row.strip_edges()
-		var value_text := ""
-		if separator >= 0:
-			label_text = row.substr(0, separator).strip_edges()
-			value_text = row.substr(separator).strip_edges()
-
-		var row_y := index * row_height
-		var label := _label(label_text, 15, MUTED)
-		label.name = "Label%d" % index
-		_place_on(table, label, Rect2(0, row_y, label_width, row_height))
-		var value := _label(value_text, 15, MUTED)
-		value.name = "Value%d" % index
-		_place_on(table, value, Rect2(value_x, row_y, rect.size.x - value_x, row_height))
-
+	_screens_view.render_end_summary_table(self, summary, rect)
 
 func _technique_sfx_kind(definition: Dictionary) -> String:
 	if String(definition.get("type", "")) != "spell":

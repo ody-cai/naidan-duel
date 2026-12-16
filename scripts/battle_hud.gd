@@ -10,6 +10,7 @@ extends RefCounted
 
 const DB := preload("res://scripts/card_database.gd")
 const L10N := preload("res://scripts/localization.gd")
+const TAVERN := preload("res://scripts/tavern_ui.gd")
 const MAX_HAND := 8
 const COPPER := Color("#C36D32")
 const EMBER := Color("#F3A33C")
@@ -17,6 +18,7 @@ const CREAM := Color("#F7E9C8")
 const TEAL := Color("#55C6A9")
 const CRIMSON := Color("#D95757")
 const MUTED := Color("#BBAF9A")
+const MANA_BLUE := Color("#4AD9FF")
 const HUD_DETAIL_BG := Color(0.02, 0.01, 0.03, 0.86)
 const DECK_CARD_OVERSCAN_RECT := Rect2(23.8, 9.5, 73.4, 124.0)
 const OPPONENT_HAND_CARD_SIZE := Vector2(44.0, 66.0)
@@ -332,3 +334,57 @@ func render_controls(host_object: Object) -> void:
 		amount_label.position.y = text_group_center_y + line_center_distance * 0.5 - amount_label.size.y * 0.5
 	host._tag_persistent_since("controls", signature, controls_start_index)
 
+
+func render_resource_pips_on(host_object: Object, parent: Control, start: Vector2, value: int, maximum: int, color: Color, diameter := 12.0) -> void:
+	host = host_object
+	for index in range(maximum):
+		var pip: Panel = Panel.new()
+		pip.name = "ResourcePip%d" % index
+		var lit := index < value
+		pip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		host._place_on(parent, pip, Rect2(start + Vector2(index * (diameter + 4.0), 0), Vector2(diameter, diameter)))
+		var gem := TAVERN.Gem.new()
+		gem.color = color
+		gem.lit = lit
+		gem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pip.add_child(gem)
+
+
+func render_player_mana_pool(host_object: Object) -> void:
+	host = host_object
+	var mana_rect: Rect2 = host._target_battle_zone(&"player_mana")
+	var glowing: bool = host.player_mana > 1
+	var pool: Control = Control.new()
+	pool.name = "PlayerManaPool"
+	pool.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pool.clip_contents = true
+	pool.set_meta("mana_glowing", glowing)
+	host._place(pool, mana_rect)
+	var rack: TextureRect = host._texture(DB.art("hud_mana_rack_frame"), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	rack.name = "PlayerManaRackFrame"
+	rack.modulate = Color("#D9FAFF") if glowing else Color.WHITE
+	host._place_on(pool, rack, Rect2(Vector2(0, -5), mana_rect.size))
+
+	var mana_readout_center_x: float = mana_rect.size.x * 0.5
+	var mana_value_center_x: float = mana_readout_center_x + 5.5
+	var mana_value_plate_size: Vector2 = Vector2(76, 40)
+	var mana_value_plate: Panel = host._hud_readability_plate_on(pool, Rect2(mana_value_center_x - mana_value_plate_size.x * 0.5, 26, mana_value_plate_size.x, mana_value_plate_size.y), MANA_BLUE, "PlayerManaValuePlate", 13)
+	mana_value_plate.add_theme_stylebox_override("panel", host._style(Color(HUD_DETAIL_BG, 1.0), Color(MANA_BLUE, 0.58), 1, 13))
+	var value: Label = host._place_hud_label_on(mana_value_plate, host.t("battle.mana", {"current": host.player_mana, "maximum": host.player_max_mana}), 30, 18, Color.WHITE, Rect2(3, 0, mana_value_plate_size.x - 6, mana_value_plate_size.y), "PlayerManaValue", HORIZONTAL_ALIGNMENT_CENTER, 1)
+	host._set_font(value, L10N.NUMBER_FONT_RESOURCE)
+	value.add_theme_color_override("font_outline_color", Color("#D8100A18"))
+
+	var title_plate_size: Vector2 = Vector2(128, 33)
+	var title_plate: Panel = host._hud_readability_plate_on(pool, Rect2(mana_readout_center_x - title_plate_size.x * 0.5, 2, title_plate_size.x, title_plate_size.y), MANA_BLUE, "PlayerManaTitlePlate", 8)
+	host._set_font(host._place_hud_label_on(title_plate, host.t("battle.mana_pool"), 16, 14, CREAM, Rect2(6, 2, title_plate_size.x - 12, title_plate_size.y - 4), "PlayerManaPoolTitle", HORIZONTAL_ALIGNMENT_CENTER, 2), L10N.HEADING_FONT_RESOURCE)
+
+	var player_mana_crystal: TextureRect = host._texture(DB.art("juice_mana_burner"))
+	player_mana_crystal.name = "PlayerManaCrystal"
+	player_mana_crystal.modulate = Color("#D9FAFF") if glowing else Color.WHITE
+	host._place_on(pool, player_mana_crystal, Rect2(18, 25, 44, 44))
+
+	var pip_count: int = maxi(1, host.player_max_mana)
+	var pip_diameter: float = 10.0
+	var pip_width: float = pip_count * pip_diameter + maxi(0, pip_count - 1) * 4.0
+	render_resource_pips_on(host, pool, Vector2((mana_rect.size.x - pip_width) * 0.5, 71), host.player_mana, pip_count, MANA_BLUE, pip_diameter)
