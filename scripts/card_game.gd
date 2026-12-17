@@ -44,6 +44,30 @@ const OPPONENT_HAND_CARD_SIZE := Vector2(44.0, 66.0)
 const OPPONENT_HAND_ARC_RISE := 5.0
 const DRAW_FLIGHT_SECONDS := 0.42
 const DRAW_FLIP_SECONDS := 0.13
+## Full-bleed artwork behind the centered 16:9 canvas. The bars beside the
+## playfield show the same scenery, blurred and dimmed, so other screen
+## aspects stay undistorted yet fill edge to edge.
+const BACKDROP_EXTENSION_SHADER := """
+shader_type canvas_item;
+
+void fragment() {
+	vec2 step_uv = vec2(0.012, 0.021);
+	vec4 color = texture(TEXTURE, UV) * 0.2;
+	color += texture(TEXTURE, UV + vec2(step_uv.x, 0.0)) * 0.07;
+	color += texture(TEXTURE, UV - vec2(step_uv.x, 0.0)) * 0.07;
+	color += texture(TEXTURE, UV + vec2(0.0, step_uv.y)) * 0.07;
+	color += texture(TEXTURE, UV - vec2(0.0, step_uv.y)) * 0.07;
+	color += texture(TEXTURE, UV + step_uv) * 0.065;
+	color += texture(TEXTURE, UV - step_uv) * 0.065;
+	color += texture(TEXTURE, UV + vec2(step_uv.x, -step_uv.y)) * 0.065;
+	color += texture(TEXTURE, UV + vec2(-step_uv.x, step_uv.y)) * 0.065;
+	color += texture(TEXTURE, UV + step_uv * 0.5) * 0.06;
+	color += texture(TEXTURE, UV - step_uv * 0.5) * 0.06;
+	color += texture(TEXTURE, UV + vec2(step_uv.x, -step_uv.y) * 0.5) * 0.06;
+	color += texture(TEXTURE, UV + vec2(-step_uv.x, step_uv.y) * 0.5) * 0.06;
+	COLOR = vec4(color.rgb * COLOR.rgb, COLOR.a);
+}
+"""
 
 const INK := Color("#100A18")
 const PLUM := Color("#24122E")
@@ -172,6 +196,8 @@ var captions_enabled: bool:
 	set(value): _settings_ctrl.captions_enabled = value
 
 var screen_layer: Control
+var backdrop_layer: CanvasLayer
+var backdrop_extension: TextureRect
 var juice: EmberpanJuiceDirector
 var target_line: EmberpanTargetLine
 var tweaks: EmberpanRuntimeTweakControls
@@ -234,6 +260,7 @@ var battle_generation := 0
 ## scripts/battle_state.gd). Every field is exposed as a forwarding property so
 ## existing call sites keep using `player_health`, `run_deck` and friends unchanged.
 const RUN_STATE := preload("res://scripts/run_state.gd")
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
 const BATTLE_STATE := preload("res://scripts/battle_state.gd")
 var _run := RUN_STATE.new()
 var _battle := BATTLE_STATE.new()
@@ -274,6 +301,9 @@ func _resolver():
 var run_active: bool:
 	get: return _run.run_active
 	set(value): _run.run_active = value
+var difficulty: String:
+	get: return _run.difficulty
+	set(value): _run.difficulty = DIFFICULTY.normalize(value)
 var run_deck: Array[Dictionary]:
 	get: return _run.run_deck
 	set(value): _run.run_deck = value
@@ -458,6 +488,7 @@ func _install_views() -> void:
 
 
 func _setup_presentation_layers() -> void:
+	_setup_backdrop_extension()
 	screen_layer = Control.new()
 	screen_layer.name = "ScreenLayer"
 	screen_layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1178,7 +1209,7 @@ func _start_battle(encounter_id: String) -> void:
 	enemy_name = t(encounter.name_key)
 	enemy_subtitle = t(encounter.subtitle_key)
 	enemy_passive = t(encounter.passive_key)
-	enemy_max_health = maxi(1, roundi(float(encounter.health) * _consume_tweak_float(&"enemy.hero_health_multiplier", 1.0)))
+	enemy_max_health = maxi(1, roundi(float(encounter.health) * _consume_tweak_float(&"enemy.hero_health_multiplier", 1.0) * DIFFICULTY.enemy_health_multiplier(difficulty)))
 	enemy_health = enemy_max_health
 	enemy_armor = 0
 	enemy_max_mana = 0
@@ -1215,8 +1246,9 @@ func _start_battle(encounter_id: String) -> void:
 	# Pre-plated enemies are part of encounter setup, not a turn summon. Preserve
 	# the passive for the first enemy actually served during the enemy turn.
 	enemy_first_summon = false
+	var starting_units := maxi(0, _consume_tweak_int(&"enemy.starting_units", 1) + DIFFICULTY.starting_units_delta(difficulty))
 	for opening_index in range(mini(
-		_consume_tweak_int(&"enemy.starting_units", 1),
+		starting_units,
 		_consume_tweak_int(&"gameplay.max_board_slots", MAX_BOARD)
 	)):
 		_summon_unit(opening_unit, false, false)
@@ -1232,7 +1264,7 @@ func _start_battle(encounter_id: String) -> void:
 	is_player_turn = true
 
 	var opening_hand_size := mini(
-		_consume_tweak_int(&"gameplay.opening_hand_size", 5),
+		_consume_tweak_int(&"gameplay.opening_hand_size", DIFFICULTY.adjusted_opening_hand()),
 		_consume_tweak_int(&"gameplay.max_hand_size", MAX_HAND)
 	)
 	if battle_number == 1:
@@ -2661,6 +2693,33 @@ func _ensure_shade(shade_tint: Color) -> ColorRect:
 
 ## Reusable full-screen background. Returns the existing persistent node for
 ## this screen (updating its texture and tint) or creates one on first render.
+func _setup_backdrop_extension() -> void:
+	backdrop_layer = CanvasLayer.new()
+	backdrop_layer.name = "BackdropExtensionLayer"
+	backdrop_layer.layer = -1
+	add_child(backdrop_layer)
+	backdrop_extension = TextureRect.new()
+	backdrop_extension.name = "SceneBackdropExtension"
+	backdrop_extension.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop_extension.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop_extension.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop_extension.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var blur_shader := Shader.new()
+	blur_shader.code = BACKDROP_EXTENSION_SHADER
+	var blur_material := ShaderMaterial.new()
+	blur_material.shader = blur_shader
+	backdrop_extension.material = blur_material
+	backdrop_layer.add_child(backdrop_extension)
+
+
+func _sync_backdrop_extension(texture: Texture2D, background_color: Color) -> void:
+	if backdrop_extension == null:
+		return
+	backdrop_extension.texture = texture
+	var dim := 0.5
+	backdrop_extension.modulate = Color(background_color.r * dim, background_color.g * dim, background_color.b * dim, 1.0)
+
+
 func _add_background(texture: Texture2D, tint := Color(1, 1, 1, 1)) -> Control:
 	var environment_tint := Color.from_string(String(_tweak(&"environment.background_tint", "#ffffff")), Color.WHITE)
 	var brightness := _tweak_float(&"environment.background_brightness", 1.0)
@@ -2670,6 +2729,7 @@ func _add_background(texture: Texture2D, tint := Color(1, 1, 1, 1)) -> Control:
 		tint.b * environment_tint.b * brightness,
 		tint.a
 	)
+	_sync_backdrop_extension(texture, background_color)
 	var existing := _persistent_node("background") as TextureRect
 	if existing != null:
 		existing.texture = texture
@@ -4293,6 +4353,25 @@ func _rarity_color(rarity: String) -> Color:
 		_: return COPPER
 
 
+## The player's chosen difficulty for the next (or resumed) run. Changing it
+## is only offered on the title screen; active battles keep the preset they
+## started with because their enemy stats are already rolled.
+func set_difficulty(id: String) -> void:
+	var normalized := DIFFICULTY.normalize(id)
+	if difficulty == normalized:
+		return
+	difficulty = normalized
+	_save_stats()
+
+
+## Opening hand the next battle will deal, including runtime tuning.
+func opening_hand_size() -> int:
+	return mini(
+		_tweak_int(&"gameplay.opening_hand_size", DIFFICULTY.adjusted_opening_hand()),
+		_tweak_int(&"gameplay.max_hand_size", MAX_HAND)
+	)
+
+
 func _load_stats() -> void:
 	if DisplayServer.get_name() == "headless" or not OS.get_environment("GAME_CAPTURE_DIR").is_empty():
 		return
@@ -4301,6 +4380,7 @@ func _load_stats() -> void:
 		return
 	for key in lifetime:
 		lifetime[key] = _saved_int(parsed, key, int(lifetime[key]), 0)
+	difficulty = DIFFICULTY.normalize(_saved_string(parsed, "difficulty", difficulty))
 	reduce_motion = _saved_bool(parsed, "reduce_motion", reduce_motion)
 	sound_muted = _saved_bool(parsed, "sound_muted", sound_muted)
 	motion_mode = _saved_string(parsed, "motion_mode", JUICE_PROFILES.MOTION_REDUCED if reduce_motion else JUICE_PROFILES.MOTION_FULL)
@@ -4348,6 +4428,7 @@ func _save_stats() -> void:
 		return
 	var payload := lifetime.duplicate(true)
 	payload.schema_version = SAVE_SCHEMA_VERSION
+	payload.difficulty = difficulty
 	payload.reduce_motion = reduce_motion
 	payload.sound_muted = sound_muted
 	payload.motion_mode = motion_mode
@@ -4373,6 +4454,7 @@ func _save_stats() -> void:
 ## tables when a new piece of run state must survive a restart.
 func _run_snapshot() -> Dictionary:
 	return {
+		"difficulty": difficulty,
 		"screen_name": screen_name,
 		"run_deck": run_deck.duplicate(true),
 		"next_card_uid": next_card_uid,
@@ -4478,6 +4560,7 @@ func _apply_run_snapshot(saved: Dictionary) -> void:
 	if tutorial_callout != null:
 		tutorial_callout.dismiss()
 	run_active = true
+	difficulty = String(saved.get("difficulty", DIFFICULTY.DEFAULT))
 	run_deck.assign(saved.run_deck)
 	next_card_uid = int(saved.next_card_uid)
 	next_unit_uid = int(saved.next_unit_uid)

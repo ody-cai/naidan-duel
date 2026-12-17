@@ -4,7 +4,10 @@ extends RefCounted
 ## Run-scoped state (progress across battles). Plain data only.
 ## `card_game.gd` exposes each field as a forwarding property.
 
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
+
 var run_active: bool = false
+var difficulty: String = DIFFICULTY.DEFAULT
 var run_deck: Array[Dictionary] = []
 var next_card_uid: int = 1
 var battle_number: int = 0

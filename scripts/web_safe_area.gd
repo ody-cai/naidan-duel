@@ -1,5 +1,9 @@
 extends RefCounted
-## Browser CSS safe areas overlap the keep-aspect canvas only after letterboxing.
+## Browser CSS safe area insets (in CSS pixels) converted into logical
+## viewport units. With the project in `expand` stretch mode the logical
+## viewport spans the whole window at a uniform scale, so insets simply divide
+## by that scale; the 16:9 canvas itself is centered inside this viewport by
+## `battle_layout.gd` and the remaining area shows the extended backdrop.
 
 signal changed
 
@@ -16,13 +20,31 @@ static func read_insets(design_size: Vector2) -> Vector4:
 	var css_height := _number(payload, "cssHeight")
 	if css_width <= 0.0 or css_height <= 0.0:
 		return Vector4.ZERO
-	var canvas_scale := minf(css_width / design_size.x, css_height / design_size.y)
-	var offset := (Vector2(css_width, css_height) - design_size * canvas_scale) * 0.5
+	return insets_from_css(
+		Vector2(css_width, css_height),
+		design_size,
+		Vector4(
+			_number(payload, "left"),
+			_number(payload, "top"),
+			_number(payload, "right"),
+			_number(payload, "bottom")
+		)
+	)
+
+
+## Converts CSS pixel insets into logical viewport units for a canvas that
+## spans the whole window at a uniform `expand`-mode scale. Pure, for tests.
+static func insets_from_css(css_size: Vector2, design_size: Vector2, css_insets: Vector4) -> Vector4:
+	if css_size.x <= 0.0 or css_size.y <= 0.0 or design_size.x <= 0.0 or design_size.y <= 0.0:
+		return Vector4.ZERO
+	var canvas_scale := minf(css_size.x / design_size.x, css_size.y / design_size.y)
+	if canvas_scale <= 0.0:
+		return Vector4.ZERO
 	return Vector4(
-		maxf(0.0, _number(payload, "left") - offset.x) / canvas_scale,
-		maxf(0.0, _number(payload, "top") - offset.y) / canvas_scale,
-		maxf(0.0, _number(payload, "right") - offset.x) / canvas_scale,
-		maxf(0.0, _number(payload, "bottom") - offset.y) / canvas_scale
+		maxf(0.0, css_insets.x) / canvas_scale,
+		maxf(0.0, css_insets.y) / canvas_scale,
+		maxf(0.0, css_insets.z) / canvas_scale,
+		maxf(0.0, css_insets.w) / canvas_scale
 	)
 
 

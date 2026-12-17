@@ -37,7 +37,7 @@ func _run() -> void:
 	_expect(game.player_hand.is_empty(), "opening battle renders an empty hand before dealing")
 	_expect(game.opening_hand_in_progress and not game.tutorial_active, "tutorial waits for the opening deal")
 	var opening_finished := await _wait_until(func(): return not game.opening_hand_in_progress, 8.0)
-	_expect(opening_finished and game.player_hand.size() == 5, "opening deal draws five cards")
+	_expect(opening_finished and game.player_hand.size() == 8, "opening deal draws eight cards")
 	_expect(game.tutorial_active, "tutorial starts after the opening deal")
 	game._skip_tutorial()
 

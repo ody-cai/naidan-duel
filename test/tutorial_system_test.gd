@@ -63,8 +63,8 @@ func _run() -> void:
 
     await _wait_for_opening_hand(game)
 
-    _expect(not game.opening_hand_in_progress, "all five opening draws finish within the presentation window")
-    _expect(game.player_hand.size() == 5, "the opening sequence draws five cards")
+    _expect(not game.opening_hand_in_progress, "all opening draws finish within the presentation window")
+    _expect(game.player_hand.size() == 8, "the opening sequence draws eight cards")
     for opening_index in range(mini(expected_opening_uids.size(), game.player_hand.size())):
         _expect(int(game.player_hand[opening_index].uid) == expected_opening_uids[opening_index], "opening card %d comes from the top of the deck" % (opening_index + 1))
     _expect(game.tutorial_active, "every normal new run starts the tutorial")
@@ -83,7 +83,8 @@ func _run() -> void:
     _expect(game.is_player_turn and not game.input_locked, "the opening player turn begins immediately")
     var focus_ring := game.tutorial_callout.find_child("TutorialFocusRing", true, false) as Control
     var callout_panel := game.tutorial_callout.find_child("TutorialPanel", true, false) as Control
-    _expect(callout_panel != null and callout_panel.position.y + callout_panel.size.y <= 206.0, "top callout clears the opening-card row")
+    var callout_origin_y: float = game.tutorial_callout.safe_bounds.position.y
+    _expect(callout_panel != null and callout_panel.position.y + callout_panel.size.y <= callout_origin_y + 206.0, "top callout clears the opening-card row")
     var focus_style := focus_ring.get_theme_stylebox("panel") as StyleBoxFlat if focus_ring != null else null
     _expect(
         focus_style != null

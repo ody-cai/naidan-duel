@@ -74,6 +74,21 @@ func _test_pure_model() -> void:
 	_expect(String(restored.player_board[0].ingredient) == "" and String(restored.enemy_board[0].ingredient) == "herb", "unit ingredients survive the round trip")
 	_expect(int(restored.pantry.herb) == 2 and int(restored.precise_kills) == 3, "run counters survive the round trip")
 	_expect(restored.player_health == 24 and restored.enemy_health == 18 and restored.turn_number == 2, "hero and turn numbers survive the round trip")
+	_expect(restored.difficulty == "normal", "a snapshot without difficulty restores as normal")
+
+	var hard_snapshot := _valid_snapshot()
+	hard_snapshot["difficulty"] = "hard"
+	_expect(RUN_SAVE.restore(RUN_SAVE.capture(hard_snapshot), DB.CARDS, DB.ENCOUNTERS).get("difficulty", "") == "hard", "a chosen difficulty survives the round trip")
+	var bogus_difficulty := _valid_snapshot()
+	bogus_difficulty["difficulty"] = "nightmare"
+	_expect(RUN_SAVE.restore(RUN_SAVE.capture(bogus_difficulty), DB.CARDS, DB.ENCOUNTERS).get("difficulty", "") == "normal", "an unknown difficulty is sanitised to normal")
+	var legacy_payload := {"schema_version": 1, "run": _valid_snapshot()}
+	var migrated_legacy: Dictionary = RUN_SAVE.migrate(legacy_payload)
+	_expect(int(migrated_legacy.get("schema_version", 0)) == RUN_SAVE.SCHEMA_VERSION, "a v1 payload migrates to the current schema")
+	_expect(migrated_legacy.get("run", {}).get("difficulty", "") == "normal", "a v1 payload gains normal difficulty")
+	var legacy_restored: Dictionary = RUN_SAVE.restore(legacy_payload, DB.CARDS, DB.ENCOUNTERS)
+	_expect(not legacy_restored.is_empty() and legacy_restored.difficulty == "normal", "a v1 save still resumes as normal")
+	_expect(int(legacy_payload.schema_version) == 1 and not legacy_payload.run.has("difficulty"), "migration leaves the caller's v1 payload untouched")
 
 	# Rejection branches. Each must return {} and leave the input untouched.
 	for screen: String in ["title", "end", ""]:

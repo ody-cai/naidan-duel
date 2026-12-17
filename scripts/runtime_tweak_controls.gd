@@ -1,5 +1,6 @@
 class_name EmberpanRuntimeTweakControls
 extends Node
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
 signal value_changed(identifier: StringName, value: Variant)
 const CATEGORY_ORDER := [&"UI", &"GAMEPLAY", &"AUDIO", &"PLAYER", &"ENEMIES", &"ENVIRONMENT"]
 var _catalog: Array[Dictionary] = []
@@ -73,7 +74,7 @@ func _build_catalog() -> void:
         _number("gameplay.max_board_slots", "GAMEPLAY", 4, 2, 6, 1, "slots", "NEXT BATTLE", "int"),
         _number("gameplay.max_hand_size", "GAMEPLAY", 8, 4, 10, 1, "cards", "LIVE", "int"),
         _number("gameplay.max_mana", "GAMEPLAY", 8, 3, 12, 1, "Mana", "NEXT TURN", "int"),
-        _number("gameplay.opening_hand_size", "GAMEPLAY", 5, 3, 8, 1, "cards", "NEXT BATTLE", "int"),
+        _number("gameplay.opening_hand_size", "GAMEPLAY", DIFFICULTY.adjusted_opening_hand(), 3, 8, 1, "cards", "NEXT BATTLE", "int"),
         _number("gameplay.draw_per_turn", "GAMEPLAY", 1, 0, 3, 1, "cards", "NEXT TURN", "int"),
         _number("gameplay.fatigue_base_damage", "GAMEPLAY", 1, 0, 6, 1, "damage", "NEXT DRAW", "int"),
         _number("gameplay.kitchen_heal", "GAMEPLAY", 2, 0, 12, 1, "Health", "NEXT BREAK", "int"),

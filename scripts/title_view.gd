@@ -11,18 +11,26 @@ const L10N := preload("res://scripts/localization.gd")
 const TAVERN := preload("res://scripts/tavern_ui.gd")
 const BATTLE_LAYOUT := preload("res://scripts/battle_layout.gd")
 const JUICE_PROFILES := preload("res://scripts/card_battle_juice_profiles.gd")
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
 const OpenSourceLicenses := preload("res://scripts/manus/open_source_licenses.gd")
 const EMBER := Color("#F3A33C")
 const TEAL := Color("#55C6A9")
 const COPPER := Color("#C36D32")
 const INK := Color("#100A18")
+const MUTED := Color("#BBAF9A")
 
 var binding: Object
 var kit: Object
+var _difficulty_caption: Label
+var _difficulty_hint: Label
+var _difficulty_chips := {}
 
 
 func render(host_object: Object) -> void:
 	binding = host_object
+	_difficulty_caption = null
+	_difficulty_hint = null
+	_difficulty_chips.clear()
 	binding.clear_ui()
 	var background: Control = binding.add_background(DB.art("title_kitchen"), Color("#DFFFFFFF"))
 	var entering: bool = binding.last_rendered_screen != "title"
@@ -105,6 +113,34 @@ func render(host_object: Object) -> void:
 	kit._fit_plaque_text(start_button, 26, 16, 34.0)
 	start_button.pivot_offset = Vector2(170, -150)
 
+	# Difficulty selector hangs in the open space under the START sign:
+	# caption, three wooden chips and a one-line summary of the chosen preset.
+	var difficulty_chips: Array[Button] = []
+	_difficulty_caption = kit._heading(binding.screen_layer, "", 19, Color("#FFE8B4"), Rect2(340, 388, 600, 30), HORIZONTAL_ALIGNMENT_CENTER)
+	_difficulty_caption.name = "TitleDifficultyCaption"
+	_difficulty_caption.add_theme_color_override("font_outline_color", Color("#160B16"))
+	_difficulty_caption.add_theme_constant_override("outline_size", 6)
+	var chip_width := 138.0
+	var chip_gap := 18.0
+	var chip_x := (BATTLE_LAYOUT.DESIGN_SIZE.x - (chip_width * DIFFICULTY.ORDER.size() + chip_gap * (DIFFICULTY.ORDER.size() - 1))) * 0.5
+	for difficulty_index in range(DIFFICULTY.ORDER.size()):
+		var mode: String = DIFFICULTY.ORDER[difficulty_index]
+		var chip: Button = kit._button(binding.t(DIFFICULTY.label_key(mode)), Callable(self, "_select_difficulty").bind(mode), TAVERN.BRASS)
+		chip.name = "TitleDifficulty%sButton" % mode.capitalize()
+		kit._plaque(chip, "plate", Color("#5E4636"), 16)
+		kit._place(chip, Rect2(chip_x + difficulty_index * (chip_width + chip_gap), 426, chip_width, 42))
+		kit._fit_plaque_text(chip, 16, 12, 18.0)
+		chip.set_meta("difficulty_mode", mode)
+		difficulty_chips.append(chip)
+		_difficulty_chips[mode] = chip
+	kit._panel_on(binding.screen_layer, Rect2(310, 472, 660, 28), Color(0.04, 0.02, 0.05, 0.62), Color(TAVERN.BRASS, 0.4), 1, 12)
+	_difficulty_hint = kit._label("", 14, Color("#F3E3C4"), HORIZONTAL_ALIGNMENT_CENTER)
+	_difficulty_hint.name = "TitleDifficultyHint"
+	_difficulty_hint.add_theme_color_override("font_outline_color", Color("#160B16"))
+	_difficulty_hint.add_theme_constant_override("outline_size", 5)
+	kit._place(_difficulty_hint, Rect2(240, 474, 800, 24))
+	_refresh_difficulty_ui()
+
 	# Secondary actions: wooden plates nailed to the front of the counter.
 	var plates: Array[Button] = []
 	var leaderboard_button: Button = kit._button(binding.t("title.leaderboard"), binding.open_leaderboard, TEAL)
@@ -140,6 +176,7 @@ func render(host_object: Object) -> void:
 	var menu_items: Array[Button] = [start_button]
 	if continue_button != null:
 		menu_items.append(continue_button)
+	menu_items.append_array(difficulty_chips)
 	menu_items.append_array(plates)
 	var cursor := TAVERN.SelectionBrackets.new()
 	cursor.reduce_motion = not binding.motion_full()
@@ -173,3 +210,35 @@ func render(host_object: Object) -> void:
 
 
 ## Staggered title entrance: logo drops and settles, the sign swings down on its chains, plates rise.
+
+
+func _select_difficulty(mode: String) -> void:
+	binding.set_difficulty(mode)
+	_refresh_difficulty_ui()
+
+
+## Repaints the difficulty row in place so selecting a preset keeps focus on
+## the chip that was pressed instead of rebuilding the whole title screen.
+func _refresh_difficulty_ui() -> void:
+	var current: String = DIFFICULTY.normalize(String(binding.difficulty))
+	if _difficulty_caption != null and is_instance_valid(_difficulty_caption):
+		_difficulty_caption.text = binding.t("difficulty.current", {"mode": binding.t(DIFFICULTY.label_key(current))})
+	if _difficulty_hint != null and is_instance_valid(_difficulty_hint):
+		_difficulty_hint.text = "%s · %s" % [
+			binding.t(DIFFICULTY.hint_key(current)),
+			binding.t("difficulty.opening_hand", {"count": binding.opening_hand_size()}),
+		]
+	for mode: String in _difficulty_chips:
+		var chip: Button = _difficulty_chips[mode]
+		if chip == null or not is_instance_valid(chip):
+			continue
+		var selected: bool = mode == current
+		chip.set_meta("difficulty_selected", selected)
+		chip.add_theme_color_override("font_color", Color("#FFF0C4") if selected else Color("#E8DAC0"))
+		chip.add_theme_color_override("font_hover_color", Color("#FFF0C4"))
+		chip.add_theme_color_override("font_focus_color", Color("#FFF0C4"))
+		chip.modulate = Color.WHITE if selected else Color(1, 1, 1, 0.9)
+		var plaque := chip.get_node_or_null("TavernPlaque")
+		if plaque != null:
+			plaque.accent = TAVERN.EMBER if selected else Color("#5E4636")
+			plaque.queue_redraw()

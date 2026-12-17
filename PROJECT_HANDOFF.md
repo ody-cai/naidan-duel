@@ -59,6 +59,23 @@
 `scripts/overlay_controller.gd`（`NaidanOverlayController`）拥有弹层/导航状态与动作：`pause_open` / `settings_open` / `rules_open` / `leaderboard_open` / `deck_overlay_open` / `service_history_open` 及 `open_pause_menu` / `leave_pause_state` / `on_paused_escape_pressed` / `open_pause_settings` / `close_settings` / `resume_game` / `resign_run` / `open_service_history` / `close_service_history` / `open_leaderboard` / `close_leaderboard` / `is_active_run_screen`；`card_game.gd` 6 个字段为转发属性、12 个函数一行委托，钩子注入 screen_name / reset_drag / hide_preview / render_current|battle|title / set_pause_router_active / set_tree_paused / resign_finish / commit_chef_name。`test/overlay_controller_test.gd` 25 项断言。
 - **其余动作（战斗流程、路线/结算、标题/开始/继续、教程推进）仍在 `card_game.gd`。**
 
+## 2026-12 难度选择与起手加量
+
+- `scripts/difficulty.gd`（`NaidanDifficulty`）：`easy / normal / hard` 三档预设，默认 `normal`（与原平衡一致）。只改敌方主厨生命 `enemy_health_multiplier`（0.8 / 1.0 / 1.3，与 `enemy.hero_health_multiplier` 连乘）和开局敌方单位 `starting_units_delta`（-1 / 0 / +1，加到 `enemy.starting_units`）；**不改每回合出牌数量**（`enemy.cards_per_turn` 始终 3，无 `cards_per_turn_delta`），玩家规则、套牌和可出牌数量在所有难度下相同。`adjusted_opening_hand()` 把 5 张起手牌放大 50%（5 × 1.5 = 7.5 → 8，正好等于手牌上限）。
+- 起手牌：`gameplay.opening_hand_size` 调参默认改为 `NaidanDifficulty.adjusted_opening_hand()`（8），`card_game.opening_hand_size()` 返回含调参的下一场起手数，标题提示区显示。
+- 状态与存档：`NaidanRunState.difficulty` + `card_game.difficulty` 转发属性；`set_difficulty()` 写入 `emberpan_card_stats.json` 的 `difficulty`；run 快照带 `difficulty`，`RUN_SAVE.SCHEMA_VERSION` 升到 2，`MIGRATIONS = {1: 2}`（v1 存档经 `_upgrade` 补 `difficulty = normal` 后仍可续玩），`restore()` 会把未知难度归一到 `normal`。
+- 界面：标题界面 START 木牌下方新增「难度：当前」标题 + 三枚木牌（`TitleDifficultyEasyButton / TitleDifficultyNormalButton / TitleDifficultyHardButton`，meta `difficulty_selected`）+ 一行预设说明与当前起手张数；点击只原地刷新（不重建标题，焦点保留）。暂停菜单提示行追加「· 难度：当前」。
+- 测试：新增 `test/difficulty_test.gd`（52 项：预设数学、标题选择/刷新、三档敌方开局数值与恒定每回合 3 次出牌上限、起手 8 张、快照恢复难度）；`run_save_test.gd` 补难度往返/v1 迁移断言；`card_battle_juice_system_test.gd`、`exported_runtime_test.gd`、`tutorial_system_test.gd` 的起手张数断言改为 8（前者在验证暗牌抽取前先腾出一个手牌位）。全套 22 项测试通过（`leaderboard_client_test` 需联网照旧跳过）。
+
+## 2026-12 任意屏幕尺寸：保持 16:9 比例 + 背景延伸
+
+- `project.godot`：`[display]` 保留 `window/stretch/aspect="expand"`（canvas_items、基准 1280×720）。逻辑视口覆盖整个窗口；游戏主体不拉伸，仍按 1280×720 等比缩放。
+- `scripts/battle_layout.gd`：`_calculate_safe_canvas()` 恢复原 16:9 等比居中（删除 `DESIGN_ASPECT` 后已还原）；`screen_layer` 等比缩放居中，多余空间不再留黑边。
+- `scripts/card_game.gd`：新增 `backdrop_layer`（CanvasLayer，layer=-1）+ `backdrop_extension`（全窗口 TextureRect，`STRETCH_KEEP_ASPECT_COVERED`，`IGNORE` 鼠标）与 `BACKDROP_EXTENSION_SHADER`（13 次采样的柔化模糊、不透明覆盖）；`_add_background()` 每次换背景时经 `_sync_backdrop_extension()` 同步同一张图并按背景色 ×0.5 压暗，使 16:9 画布外的区域显示同场景的虚化延伸。
+- `scripts/web_safe_area.gd`：`read_insets()` 按 expand 的统一缩放换算（不再做 letterbox 偏移），抽出纯函数 `insets_from_css(css_size, design_size, css_insets)`。
+- 教程提示层在完整逻辑视口坐标系工作，`tutorial_system_test.gd` 顶部提示断言改为相对 `safe_bounds.position.y`。
+- 测试：`battle_layout_test.gd` 安全画布恢复 16:9 且居中，新增背景延伸层（层序、初始/战斗贴图跟随、模糊材质、不拦截输入）与 web 安全区换算断言。实测 1024×768（4:3）、1280×800（16:10）、1600×720（20:9）：主体等比居中无变形，两侧/上下由同场景虚化背景延伸铺满；全套 22 项 Godot 测试通过。
+
 ## 背景资料
 
 “奶蛋”的外部主题参考与限制记录在 [`docs/theme-references.md`](docs/theme-references.md)。资料仅支持软萌拟态蛋形的主题概念，不构成官方授权声明。

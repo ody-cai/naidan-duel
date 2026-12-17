@@ -10,18 +10,20 @@ extends RefCounted
 ## was on. A snapshot that fails validation is rejected whole; callers
 ## keep the previous file and its backup instead of overwriting them.
 
-const SCHEMA_VERSION := 1
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
+const SCHEMA_VERSION := 2
 
-## Version steps: `MIGRATIONS[from][to]` is not needed yet; the chain is a
-## loop so a future v2 only adds one entry here.
-const MIGRATIONS := {}
+## Version steps: `MIGRATIONS[from]` is the version the payload becomes after
+## `_upgrade(payload, from)` has rewritten it. v1 -> v2 stamps the difficulty
+## a pre-difficulty save was played on (normal).
+const MIGRATIONS := {1: 2}
 
 const RESUMABLE_SCREENS := ["battle", "kitchen", "route"]
 const CARD_PILE_FIELDS := [
 	"run_deck", "player_deck", "player_hand", "player_discard", "player_board",
 	"enemy_deck", "enemy_hand", "enemy_discard", "enemy_board",
 ]
-const STRING_FIELDS := ["screen_name", "current_encounter_id", "selected_route", "run_result"]
+const STRING_FIELDS := ["difficulty", "screen_name", "current_encounter_id", "selected_route", "run_result"]
 const BOOL_FIELDS := ["reward_done", "run_ranked_eligible", "hero_power_used", "enemy_first_summon", "boss_enraged"]
 const INT_FIELDS := {
 	"next_card_uid": [1, 2147483647], "next_unit_uid": [1, 2147483647],
@@ -48,13 +50,21 @@ static func migrate(payload: Dictionary) -> Dictionary:
 		return {}
 	var current: Dictionary = payload.duplicate(true)
 	while version < SCHEMA_VERSION:
-		var step: Callable = MIGRATIONS.get(version, Callable())
-		if not step.is_valid():
+		if not MIGRATIONS.has(version):
 			return {}
-		current = step.call(current)
-		version += 1
+		current = _upgrade(current, version)
+		version = int(MIGRATIONS[version])
 		current["schema_version"] = version
 	return current
+
+
+static func _upgrade(payload: Dictionary, from_version: int) -> Dictionary:
+	var upgraded: Dictionary = payload.duplicate(true)
+	if from_version == 1:
+		var run: Variant = upgraded.get("run")
+		if run is Dictionary:
+			(run as Dictionary)["difficulty"] = DIFFICULTY.NORMAL
+	return upgraded
 
 
 ## Returns a clean, resumable snapshot or {} when the payload is unusable.
@@ -77,6 +87,7 @@ static func restore(payload: Dictionary, cards: Dictionary, encounters: Dictiona
 	out["claimed_legendary_ids"] = _clean_id_list((run as Dictionary).get("claimed_legendary_ids", []), cards)
 	for field: String in STRING_FIELDS:
 		out[field] = String((run as Dictionary).get(field, ""))
+	out.difficulty = DIFFICULTY.normalize(out.difficulty)
 	for field: String in BOOL_FIELDS:
 		var value: Variant = (run as Dictionary).get(field, false)
 		out[field] = bool(value) if value is bool else false

@@ -75,10 +75,24 @@ func _run() -> void:
         {"size": Vector2(1024, 768), "insets": Vector4(32, 24, 32, 24)},
         {"size": Vector2(2560, 1080), "insets": Vector4(48, 0, 48, 0)},
     ]
+    var web_safe := preload("res://scripts/web_safe_area.gd")
+    # 1024x768 window at 0.8 uniform expand scale -> 1280x960 logical viewport.
+    var converted: Vector4 = web_safe.insets_from_css(Vector2(1024, 768), Vector2(1280, 720), Vector4(32, 24, 8, 16))
+    _expect(converted.is_equal_approx(Vector4(40, 30, 10, 20)), "CSS safe insets scale uniformly into the expanded viewport")
+    _expect(web_safe.insets_from_css(Vector2.ZERO, Vector2(1280, 720), Vector4(10, 10, 10, 10)) == Vector4.ZERO, "missing browser metrics produce no safe insets")
+
     for test_case: Dictionary in target_cases:
         layout.configure(test_case.size, test_case.insets, LAYOUT.PROFILE_STANDARD)
         var safe := layout.safe_canvas()
-        _expect(is_equal_approx(safe.size.x / safe.size.y, LAYOUT.DESIGN_ASPECT), "safe canvas remains 16:9 at %s" % test_case.size)
+        _expect(is_equal_approx(safe.size.x / safe.size.y, LAYOUT.DESIGN_ASPECT), "safe canvas remains undistorted 16:9 at %s" % test_case.size)
+        var test_insets: Vector4 = test_case.insets
+        var available_w: float = test_case.size.x - test_insets.x - test_insets.z
+        var available_h: float = test_case.size.y - test_insets.y - test_insets.w
+        _expect(
+            is_equal_approx(safe.position.x, test_insets.x + (available_w - safe.size.x) * 0.5)
+                and is_equal_approx(safe.position.y, test_insets.y + (available_h - safe.size.y) * 0.5),
+            "letterboxed safe canvas stays centered in the available area at %s" % test_case.size
+        )
         for zone_name: StringName in layout.target_zone_names():
             _expect(layout.contains_zone(zone_name), "%s stays within safe canvas at %s" % [zone_name, test_case.size])
         var reference_probe := Rect2(230, 158, 819, 133)
@@ -99,6 +113,12 @@ func _run() -> void:
         root.add_child(game)
         await process_frame
         game.sound_muted = true
+        var database := preload("res://scripts/card_database.gd")
+        _expect(game.backdrop_layer != null and game.backdrop_extension != null, "full-bleed backdrop extension is installed")
+        _expect(game.backdrop_layer.layer < 0, "backdrop extension draws behind the centered 16:9 canvas")
+        _expect(game.backdrop_extension.texture == database.art("title_kitchen"), "backdrop extension starts with the title artwork")
+        _expect(game.backdrop_extension.material is ShaderMaterial, "backdrop extension uses the blur material")
+        _expect(game.backdrop_extension.mouse_filter == Control.MOUSE_FILTER_IGNORE, "backdrop extension never intercepts input")
         var probe := Control.new()
         probe.position = Vector2(184, 236)
         probe.size = Vector2(158, 142)
@@ -456,6 +476,8 @@ func _run() -> void:
         game.tweaks.set_value(&"ui.font_scale", 1.0, false)
         game._configure_battle_layout(Vector2(1280, 720), Vector4.ZERO)
         game._render_battle()
+        await process_frame
+        _expect(game.backdrop_extension.texture == database.art("battle_board"), "backdrop extension follows the battle artwork")
         _expect(game.screen_layer.find_child("OpponentHandDisplay", true, false) == null, "zero-card opponent hand remains completely hidden after rerender")
         game.history_events.clear()
         game._record_juice_history({"kind": "death", "friendly": true, "side": "player"})

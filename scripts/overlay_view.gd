@@ -8,6 +8,7 @@ extends Node
 const DB := preload("res://scripts/card_database.gd")
 const L10N := preload("res://scripts/localization.gd")
 const LEADERBOARD_CLIENT := preload("res://scripts/leaderboard_client.gd")
+const DIFFICULTY := preload("res://scripts/difficulty.gd")
 const TAVERN := preload("res://scripts/tavern_ui.gd")
 const COPPER := Color("#C36D32")
 const CREAM := Color("#F7E9C8")
@@ -148,7 +149,11 @@ func render_pause(host_object: Object) -> void:
 	var pause_rect: Rect2 = binding.centered_safe_modal_rect(Vector2(500, 372))
 	binding.modal_panel_on(overlay, pause_rect, COPPER)
 	kit._heading(overlay, binding.t("pause.heading"), 38, CREAM, Rect2(pause_rect.position + Vector2(40, 36), Vector2(420, 58)), HORIZONTAL_ALIGNMENT_CENTER)
-	kit._place_on(overlay, kit._label(binding.t("pause.resume_hint"), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(pause_rect.position + Vector2(40, 96), Vector2(420, 28)))
+	var pause_hint := "%s · %s" % [
+		binding.t("pause.resume_hint"),
+		binding.t("difficulty.current", {"mode": binding.t(DIFFICULTY.label_key(binding.difficulty))}),
+	]
+	kit._place_on(overlay, kit._label(pause_hint, 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER), Rect2(pause_rect.position + Vector2(40, 96), Vector2(420, 28)))
 	var resign_button: Button = kit._button(binding.t("pause.resign"), binding.resign_run, CRIMSON)
 	resign_button.name = "PauseResignButton"
 	kit._place_plaque_on(overlay, resign_button, Rect2(pause_rect.position + Vector2(70, 168), Vector2(360, 56)), "plate", CRIMSON, 18)

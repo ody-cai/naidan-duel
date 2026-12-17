@@ -98,7 +98,7 @@ func _run() -> void:
     _expect(not game.opening_hand_in_progress, "opening deal finishes before normal battle interaction")
     _expect(game.is_player_turn and not game.input_locked, "first battle begins with an active player turn after the deal")
     _expect(game.player_mana == 1 and game.player_max_mana == 1, "first battle grants opening-turn Mana immediately")
-    _expect(game.player_hand.size() == 5, "first battle deals the full opening hand")
+    _expect(game.player_hand.size() == 8, "first battle deals the enlarged opening hand")
     _expect(game.screen_layer.get_node_or_null("EndTurnButton") != null, "first battle renders the normal combat controls immediately")
     _expect(game.screen_layer.get_node_or_null("CenterEndTurnButton") == null, "board-center End Turn stays hidden while a player action remains")
 
@@ -128,6 +128,9 @@ func _run() -> void:
     _expect(deck_display != null, "battle renders a dedicated face-down player deck")
     _expect(deck_display != null and int(deck_display.get_meta("deck_count", -1)) == game.player_deck.size(), "visible deck count matches the authoritative remaining deck")
     var deck_size_before_draw: int = game.player_deck.size()
+    # The enlarged opening hand is at the 8-card limit; free one slot so the
+    # concealed draw is not burned while it is verified.
+    game.player_hand.pop_back()
     game._draw_player_card()
     var drawn_uid := int(game.player_hand.back().uid)
     game._render_battle()

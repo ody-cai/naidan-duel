@@ -122,6 +122,9 @@ func choose_profile_for_safe_width() -> StringName:
     return PROFILE_COMPACT if _safe_canvas.size.x < 1120.0 else PROFILE_STANDARD
 
 
+## Keeps the authored 1280x720 canvas at a uniform 16:9 scale (no stretching)
+## centered inside the available area. Any bar left on wider or taller screens
+## is filled by the full-viewport blurred backdrop extension in `card_game.gd`.
 func _calculate_safe_canvas() -> Rect2:
     var available_position := Vector2(safe_insets.x, safe_insets.y)
     var available_size := Vector2(

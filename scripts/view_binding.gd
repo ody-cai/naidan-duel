@@ -86,6 +86,11 @@ var chef_name_input:
 	set(value): _game.chef_name_input = value
 
 
+var difficulty:
+	get: return _game.difficulty
+	set(value): _game.difficulty = value
+
+
 var claimed_legendary_ids:
 	get: return _game.claimed_legendary_ids
 	set(value): _game.claimed_legendary_ids = value
@@ -854,6 +859,14 @@ func show_title() -> void:
 
 func start_new_run(seed_value: int = -1) -> void:
 	_game.start_new_run(seed_value)
+
+
+func set_difficulty(id: String) -> void:
+	_game.set_difficulty(id)
+
+
+func opening_hand_size() -> int:
+	return _game.opening_hand_size()
 
 
 func t(key: String, placeholder_value: Variant = {}) -> String:
