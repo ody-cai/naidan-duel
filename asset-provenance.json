@@ -55,8 +55,14 @@
     "fulfilledRoles": 2,
     "overflowEvents": 0,
     "resolutions": {
-      "enemy_nai_egg": "7 张敌方卡 + 4 张首领立绘已替换，冷灰紫/深紫红配色与玩家暖米色区分",
-      "tactical_card_art": "24 张原创奶蛋卡面已替换模板厨房题材插画（17 玩家卡 + 7 敌方卡）"
+      "enemy_nai_egg": {
+        "decision": "existing",
+        "legacyDescription": "7 张敌方卡 + 4 张首领立绘已替换，冷灰紫/深紫红配色与玩家暖米色区分"
+      },
+      "tactical_card_art": {
+        "decision": "existing",
+        "legacyDescription": "24 张原创奶蛋卡面已替换模板厨房题材插画（17 玩家卡 + 7 敌方卡）"
+      }
     },
     "version": 1
   },
@@ -133,9 +139,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/cellar_rat.webp": {
@@ -160,9 +172,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/share/cards/egg_guard.webp": {
@@ -252,9 +270,15 @@
       "source": {},
       "status": "present",
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ],
       "useEvidence": [
         "scripts/card_database.gd"
@@ -284,9 +308,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/sfx/hover.wav": {
@@ -427,9 +457,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/sfx/victory.wav": {
@@ -520,9 +556,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/pickle_imp.webp": {
@@ -547,9 +589,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/sfx/cook.wav": {
@@ -618,9 +666,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/pepper_mage.webp": {
@@ -645,9 +699,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/sfx/boss.wav": {
@@ -782,9 +842,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/chef_sama.webp": {
@@ -849,9 +915,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/banquet_tyrant.webp": {
@@ -876,9 +948,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/juice/encounter_seal.png": {
@@ -1131,9 +1209,15 @@
       "source": {},
       "status": "present",
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ],
       "useEvidence": [
         "scripts/card_database.gd"
@@ -1273,9 +1357,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/precise_chop.webp": {
@@ -1300,9 +1390,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/layout/passive_medallion_frame.png": {
@@ -1349,9 +1445,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/pan_paladin.webp": {
@@ -1376,9 +1478,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/share/title-background.png": {
@@ -1425,9 +1533,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/share/cards/egg_healer.webp": {
@@ -1540,9 +1654,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/ingredient_ember.png": {
@@ -1681,9 +1801,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/cursors/route.png": {
@@ -1730,9 +1856,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/loading/emberpan-loading.png": {
@@ -2065,9 +2197,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/ui/loading-background.png": {
@@ -2312,9 +2450,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/share/cards/egg_ember.webp": {
@@ -2493,9 +2637,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/cursed_onion.webp": {
@@ -2520,9 +2670,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/sfx/broth.wav": {
@@ -2631,9 +2787,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/cursors/blocked.png": {
@@ -2680,9 +2842,15 @@
       "usedBy": [],
       "inputs": [],
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ]
     },
     "assets/template/cardgame/music/emberpan_midnight_service.wav": {
@@ -2812,9 +2980,15 @@
       "source": {},
       "status": "present",
       "transformations": [
-        "crop_watermark",
-        "center_crop_1060x890",
-        "webp_q90"
+        {
+          "operation": "crop_watermark"
+        },
+        {
+          "operation": "center_crop_1060x890"
+        },
+        {
+          "operation": "webp_q90"
+        }
       ],
       "useEvidence": [
         "scripts/card_database.gd"
