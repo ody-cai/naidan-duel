@@ -102,6 +102,15 @@ func _test_rewards() -> void:
 	_eq(w.events.back().kind, "reward", "claiming emits a reward event")
 	var after_claim: Array = controller.available_legendary_rewards(2)
 	_eq([after_claim.has(options[0]), after_claim.size(), String(after_claim[0])], [false, 2, options[1]], "a claimed legend is no longer offered; the next legends slide in")
+	var expanded_pool: Array[String] = controller.available_reward_cards(DB.REWARD_CARDS.size())
+	_eq(expanded_pool.has(options[0]), false, "the expanded pool excludes previously claimed legendary cards")
+	_eq(expanded_pool.size(), DB.REWARD_CARDS.size() - 1, "the expanded pool contains every other available card")
+	_eq(expanded_pool.size(), expanded_pool.duplicate().size(), "the expanded pool has no duplicate card ids")
+	run.reward_done = false
+	run.reward_options.assign(["egg_shell_guard"])
+	controller.select_reward("egg_shell_guard")
+	_eq(run.claimed_reward_ids.has("egg_shell_guard"), true, "an ordinary card is recorded in the generic reward history")
+	_eq(run.claimed_legendary_ids.has("egg_shell_guard"), false, "an ordinary card does not enter the legendary history")
 
 	# skip path
 	w = _world()

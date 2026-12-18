@@ -18,6 +18,7 @@ const MUTED := Color("#BBAF9A")
 
 var run: NaidanRunState
 var reward_revealed: Dictionary = {}
+var reward_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Injected hooks (all optional; missing ones fall back to no-ops).
 var recipe_anchor_fn: Callable = Callable()
@@ -31,12 +32,18 @@ var tweak_float_fn: Callable = Callable()
 var consume_tweak_float_fn: Callable = Callable()
 
 
-## Hooks dictionary keys: "recipe_anchor", "reward_anchor", "emit_juice",
+## Hooks dictionary keys: "recipe_anchor", "reward_anchor", "reward_rng", "emit_juice",
 ## "set_banner", "render", "route_selection", "start_battle",
 ## "tweak_float", "consume_tweak_float".
 func attach(run_state: NaidanRunState, revealed: Dictionary, hooks: Dictionary) -> void:
 	run = run_state
 	reward_revealed = revealed
+	var configured_rng: Variant = hooks.get("reward_rng")
+	if configured_rng is RandomNumberGenerator:
+		reward_rng = configured_rng
+	else:
+		reward_rng = RandomNumberGenerator.new()
+		reward_rng.randomize()
 	recipe_anchor_fn = hooks.get("recipe_anchor", Callable())
 	reward_anchor_fn = hooks.get("reward_anchor", Callable())
 	emit_juice_fn = hooks.get("emit_juice", Callable())
@@ -111,11 +118,28 @@ func available_legendary_rewards(reward_count: int) -> Array[String]:
 	return candidates
 
 
+func available_reward_cards(reward_count: int) -> Array[String]:
+	var candidates: Array[String] = []
+	for card_id in DB.REWARD_CARDS:
+		if not run.claimed_reward_ids.has(card_id):
+			candidates.append(card_id)
+	for index in range(candidates.size() - 1, 0, -1):
+		var swap_index := reward_rng.randi_range(0, index)
+		var held: String = candidates[index]
+		candidates[index] = candidates[swap_index]
+		candidates[swap_index] = held
+	candidates.resize(mini(maxi(0, reward_count), candidates.size()))
+	run.reward_rng_state = reward_rng.state
+	return candidates
+
+
 func select_reward(card_id: String) -> void:
-	if run.reward_done or not run.reward_options.has(card_id) or run.claimed_legendary_ids.has(card_id):
+	if run.reward_done or not DB.REWARD_CARDS.has(card_id) or not run.reward_options.has(card_id) or run.claimed_reward_ids.has(card_id):
 		return
 	add_card_to_run(card_id)
-	run.claimed_legendary_ids.append(card_id)
+	run.claimed_reward_ids.append(card_id)
+	if DB.LEGENDARY_REWARDS.has(card_id):
+		run.claimed_legendary_ids.append(card_id)
 	run.reward_done = true
 	_banner(L10N.t("kitchen.added_to_deck", {"card": L10N.t(DB.card(card_id).name_key).to_upper()}), TEAL)
 	_juice({"kind": "reward", "position": _reward_anchor(card_id), "card_id": card_id})

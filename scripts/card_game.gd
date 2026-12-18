@@ -161,6 +161,7 @@ var service_history_open: bool:
 	set(value): _overlay_ctrl.service_history_open = value
 var debug_fast := false
 var rng := RandomNumberGenerator.new()
+var reward_rng := RandomNumberGenerator.new()
 var submission_rng := RandomNumberGenerator.new()
 ## Settings state lives in NaidanSettingsController; the fields below forward
 ## to it so existing readers keep working unchanged.
@@ -351,6 +352,9 @@ var reward_done: bool:
 var claimed_legendary_ids: Array[String]:
 	get: return _run.claimed_legendary_ids
 	set(value): _run.claimed_legendary_ids = value
+var claimed_reward_ids: Array[String]:
+	get: return _run.claimed_reward_ids
+	set(value): _run.claimed_reward_ids = value
 var run_result: String:
 	get: return _run.run_result
 	set(value): _run.run_result = value
@@ -473,6 +477,7 @@ func _ready() -> void:
 	web_safe_area.changed.connect(_refresh_battle_layout.call_deferred)
 	web_safe_area.start()
 	rng.randomize()
+	reward_rng.randomize()
 	submission_rng.randomize()
 	DisplayServer.window_set_title(t("app.title"))
 	_setup_presentation_layers()
@@ -1386,13 +1391,16 @@ func start_new_run(seed_value: int = -1) -> void:
 		tutorial_callout.dismiss()
 	if seed_value >= 0:
 		rng.seed = seed_value
+		reward_rng.seed = seed_value + 104729
 	else:
 		rng.randomize()
+		reward_rng.randomize()
 	battle_generation += 1
 	run_active = true
 	_clear_saved_run()
 	run_deck.clear()
 	claimed_legendary_ids.clear()
+	claimed_reward_ids.clear()
 	next_card_uid = 1
 	for card_id in DB.STARTER_DECK:
 		_add_card_to_run(card_id)
@@ -1975,7 +1983,7 @@ func _enter_kitchen() -> void:
 	reward_options.clear()
 	reward_revealed.clear()
 	var reward_count := _consume_tweak_int(&"gameplay.reward_choices", 3)
-	for reward_id in _available_legendary_rewards(reward_count):
+	for reward_id in _available_reward_cards(reward_count):
 		reward_options.append(reward_id)
 		reward_revealed[reward_id] = false
 	banner_text = t("kitchen.break_restored", {"health": restored})
@@ -1984,8 +1992,13 @@ func _enter_kitchen() -> void:
 	screen_changed.emit(screen_name)
 
 
+func _available_reward_cards(reward_count: int) -> Array[String]:
+	return _kitchen().available_reward_cards(reward_count)
+
+
 func _available_legendary_rewards(reward_count: int) -> Array[String]:
-	return _kitchen().available_legendary_rewards(reward_count)
+	return _available_reward_cards(reward_count)
+
 
 func _select_reward(card_id: String) -> void:
 	_kitchen().select_reward(card_id)
@@ -2021,9 +2034,23 @@ func _show_route_selection() -> void:
 
 
 func _choose_route(encounter_id: String) -> void:
+	if screen_name != "route" or battle_number != 1 or not ["mold_monarch", "ember_butcher"].has(encounter_id):
+		return
 	selected_route = encounter_id
 	battle_number = 2
+	var supply_text := ""
+	if encounter_id == "mold_monarch":
+		pantry.fungus += 1
+		pantry.herb += 1
+		supply_text = t("route.cold_cellar.supply")
+	else:
+		pantry.meat += 1
+		pantry.ember += 1
+		supply_text = t("route.smokehouse.supply")
 	_start_battle(encounter_id)
+	banner_text = t("route.supply_awarded", {"ingredients": supply_text})
+	banner_color = TEAL
+	_render_battle()
 	_queue_juice_event({"kind": "route", "name": t(DB.encounter(encounter_id).name_key)})
 
 
@@ -2740,9 +2767,10 @@ func _kitchen():
 	if _kitchen_controller == null:
 		_kitchen_controller = KITCHEN_CONTROLLER.new()
 		_kitchen_controller.attach(_run, reward_revealed, {
-			"recipe_anchor": func(recipe_id: String) -> Vector2: return recipe_anchors.get(recipe_id, Vector2(774, 360)),
-			"reward_anchor": func(card_id: String) -> Vector2: return reward_anchors.get(card_id, Vector2(1074, 330)),
-			"emit_juice": Callable(self, "_queue_juice_event"),
+		"recipe_anchor": func(recipe_id: String) -> Vector2: return recipe_anchors.get(recipe_id, Vector2(774, 360)),
+		"reward_anchor": func(card_id: String) -> Vector2: return reward_anchors.get(card_id, Vector2(1074, 330)),
+		"reward_rng": reward_rng,
+		"emit_juice": Callable(self, "_queue_juice_event"),
 			"set_banner": Callable(self, "_apply_banner"),
 			"render": Callable(self, "_render_kitchen"),
 			"route_selection": Callable(self, "_show_route_selection"),
@@ -4692,6 +4720,8 @@ func _run_snapshot() -> Dictionary:
 		"reward_options": reward_options.duplicate(),
 		"reward_done": reward_done,
 		"claimed_legendary_ids": claimed_legendary_ids.duplicate(),
+		"claimed_reward_ids": claimed_reward_ids.duplicate(),
+		"reward_rng_state": str(reward_rng.state),
 		"run_ranked_eligible": run_ranked_eligible,
 		"player_health": player_health,
 		"player_max_health": player_max_health,
@@ -4797,6 +4827,8 @@ func _apply_run_snapshot(saved: Dictionary) -> void:
 	reward_options.assign(saved.reward_options)
 	reward_done = bool(saved.reward_done)
 	claimed_legendary_ids.assign(saved.claimed_legendary_ids)
+	claimed_reward_ids.assign(saved.claimed_reward_ids)
+	reward_rng.state = int(saved.reward_rng_state)
 	run_ranked_eligible = bool(saved.run_ranked_eligible)
 	player_health = int(saved.player_health)
 	player_max_health = int(saved.player_max_health)

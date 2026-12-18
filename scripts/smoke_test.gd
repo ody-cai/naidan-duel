@@ -56,12 +56,12 @@ func _contains_submission(records: Array[Dictionary], submission_id: String) -> 
     return false
 
 
-func _has_legendary_rewards(game: Node, expected_count: int, excluded_id := "") -> bool:
+func _has_reward_cards(game: Node, expected_count: int, excluded_id := "") -> bool:
     var seen := {}
     for card_id in game.reward_options:
-        if seen.has(card_id) or not DB.LEGENDARY_REWARDS.has(card_id) or card_id == excluded_id:
+        if seen.has(card_id) or not DB.REWARD_CARDS.has(card_id) or card_id == excluded_id:
             return false
-        if String(DB.card(card_id).get("rarity", "")) != "legendary":
+        if DB.card(card_id).is_empty():
             return false
         seen[card_id] = true
     return game.reward_options.size() == expected_count
@@ -131,9 +131,14 @@ func _run() -> void:
     await process_frame
     _expect(game.screen_name == "battle", "new run enters first battle")
     _expect(game.current_encounter_id == "picklemancer", "first encounter is the Picklemancer")
-    _expect(game.player_hand.size() == 5, "opening hand contains five cards")
+    _expect(game.player_hand.size() == game.opening_hand_size(), "opening hand matches the selected difficulty")
     _expect(game.player_health == 28 and game.player_max_health == 28, "rebalanced run starts at 28 Health")
     _expect(game.player_mana == 1 and game.player_max_mana == 1, "opening turn starts with one Mana")
+    var every_card_uses_custom_egg_art := true
+    for card_definition: Dictionary in DB.CARDS.values():
+        var card_texture: Texture2D = DB.art(String(card_definition.get("art", "")))
+        every_card_uses_custom_egg_art = every_card_uses_custom_egg_art and card_texture != null and card_texture.resource_path.contains("assets/share/cards/")
+    _expect(every_card_uses_custom_egg_art, "all playable and enemy cards use the new custom Nai Egg illustrations")
     var player_mana_pool := game.screen_layer.get_node_or_null("PlayerManaPool") as Control
     var player_mana_title := game.screen_layer.find_child("PlayerManaPoolTitle", true, false) as Label
     var player_mana_value_plate := game.screen_layer.find_child("PlayerManaValuePlate", true, false) as Panel
@@ -359,7 +364,7 @@ func _run() -> void:
     await process_frame
     _expect(game.screen_name == "kitchen", "battle victory enters a Kitchen Break")
     _expect(game.player_health == 20, "rebalanced Kitchen Break restores 2 Health")
-    _expect(_has_legendary_rewards(game, 3), "first victory offers all three unique legendary cards")
+    _expect(_has_reward_cards(game, 3), "first victory offers three unique cards from the expanded reward pool")
 
     game.pantry.fungus = 1
     game.pantry.herb = maxi(1, game.pantry.herb)
@@ -370,24 +375,35 @@ func _run() -> void:
     var dish: Dictionary = game.run_deck.back()
     _expect(dish.id == "mooncap_broth" and dish.servings == 2, "Dish Card stores finite servings")
 
-    var reward_card: String = game.reward_options[0]
+    var reward_card := "egg_shell_guard"
+    game.reward_options.clear()
+    game.reward_options.append(reward_card)
+    game.reward_revealed[reward_card] = true
     var deck_before_reward: int = game.run_deck.size()
     game._select_reward(reward_card)
     _expect(game.reward_done, "card reward can be selected")
-    _expect(game.run_deck.size() == deck_before_reward + 1 and game.run_deck.back().id == reward_card, "selected legendary is added to the run deck")
-    _expect(game.claimed_legendary_ids == [reward_card], "selected legendary is recorded as claimed for the run")
+    _expect(game.run_deck.size() == deck_before_reward + 1 and game.run_deck.back().id == reward_card, "selected new egg card is added to the run deck")
+    _expect(game.claimed_reward_ids == [reward_card] and game.claimed_legendary_ids.is_empty(), "new card reward is tracked separately from legendary rewards")
     game._continue_from_kitchen()
     _expect(game.screen_name == "route", "first Kitchen Break leads to route selection")
 
+    var cold_fungus_before := int(game.pantry.fungus)
+    var cold_herb_before := int(game.pantry.herb)
     game._choose_route("mold_monarch")
     _expect(game.screen_name == "battle" and game.battle_number == 2, "Cold Cellar route starts battle two")
+    _expect(int(game.pantry.fungus) == cold_fungus_before + 1 and int(game.pantry.herb) == cold_herb_before + 1, "Cold Cellar grants fungus and herb for its defensive deck growth")
+    _expect(game.banner_text == L10N.t("route.supply_awarded", {"ingredients": L10N.t("route.cold_cellar.supply")}), "Cold Cellar announces its route-exclusive supply")
     game.debug_force_battle_victory()
     await process_frame
     _expect(game.screen_name == "kitchen", "second victory enters the final Kitchen Break")
-    _expect(_has_legendary_rewards(game, 2, reward_card), "second victory offers only the two unclaimed legendaries")
-    _expect(not game.reward_options.has(reward_card), "a claimed legendary never reappears in later rewards")
-    game._select_reward(game.reward_options[0])
-    _expect(game.claimed_legendary_ids.size() == 2, "two different legendary rewards can be claimed in one run")
+    _expect(_has_reward_cards(game, 3, reward_card), "second victory offers three unique unclaimed cards")
+    _expect(not game.reward_options.has(reward_card), "a claimed card never reappears in later rewards")
+    var second_reward := "the_sovereign_cleaver"
+    game.reward_options.clear()
+    game.reward_options.append(second_reward)
+    game.reward_revealed[second_reward] = true
+    game._select_reward(second_reward)
+    _expect(game.claimed_reward_ids.size() == 2 and game.claimed_legendary_ids == [second_reward], "legendary rewards remain separately tracked in the expanded pool")
     game._continue_from_kitchen()
     _expect(game.screen_name == "battle" and game.current_encounter_id == "banquet_tyrant", "Kitchen Break starts the final boss")
 
@@ -407,6 +423,17 @@ func _run() -> void:
 
     game.start_new_run(2026)
     _expect(game.claimed_legendary_ids.is_empty(), "a new run resets claimed legendary rewards")
+    _expect(game.claimed_reward_ids.is_empty(), "a new run resets claimed card rewards")
+    game.debug_force_battle_victory()
+    await process_frame
+    game.reward_done = true
+    game._continue_from_kitchen()
+    _expect(game.screen_name == "route", "replay reaches the route choice")
+    var hot_meat_before := int(game.pantry.meat)
+    var hot_ember_before := int(game.pantry.ember)
+    game._choose_route("ember_butcher")
+    _expect(int(game.pantry.meat) == hot_meat_before + 1 and int(game.pantry.ember) == hot_ember_before + 1, "Smokehouse grants meat and ember instead of the Cold Cellar ingredients")
+    _expect(game.banner_text == L10N.t("route.supply_awarded", {"ingredients": L10N.t("route.smokehouse.supply")}), "Smokehouse announces its route-exclusive supply")
     game.debug_force_defeat()
     await process_frame
     _expect(game.screen_name == "end" and game.run_result == "defeat", "zero player Health reaches defeat summary")

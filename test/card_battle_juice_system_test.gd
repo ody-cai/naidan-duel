@@ -200,14 +200,18 @@ func _run() -> void:
     game.debug_force_battle_victory()
     await process_frame
     _expect(game.screen_name == "kitchen", "victory enters the enhanced Kitchen Break")
-    _expect(game.reward_options == database.LEGENDARY_REWARDS, "first victory offers the complete legendary trio")
+    var rewards_are_legal: bool = game.reward_options.size() == 3
+    for offered_id in game.reward_options:
+        rewards_are_legal = rewards_are_legal and database.REWARD_CARDS.has(offered_id)
+    _expect(rewards_are_legal, "first victory offers three cards from the expanded reward pool")
     var reward_id: String = game.reward_options[0]
     _expect(not bool(game.reward_revealed.get(reward_id, true)), "rewards begin sealed")
     game._reveal_reward(reward_id)
     _expect(bool(game.reward_revealed.get(reward_id, false)), "reward reveal flips the sealed card")
     game._select_reward(reward_id)
     _expect(game.reward_done, "revealed rewards use the existing authoritative selection path")
-    _expect(game.claimed_legendary_ids == [reward_id], "selected legendary is excluded from later reward pools")
+    _expect(game.claimed_reward_ids == [reward_id], "selected card is excluded from later reward pools")
+    _expect(game.claimed_legendary_ids == ([reward_id] if database.LEGENDARY_REWARDS.has(reward_id) else []), "only legendary selections appear in the legendary tracker")
 
     game.deck_overlay_open = true
     game._render_kitchen()

@@ -45,6 +45,7 @@ func _valid_snapshot() -> Dictionary:
 		"pantry": {"fungus": 1, "herb": 2, "meat": 0, "ember": 0},
 		"precise_kills": 3, "overkills": 1, "dishes_cooked": 0,
 		"reward_options": [], "reward_done": false, "claimed_legendary_ids": [],
+		"claimed_reward_ids": [], "reward_rng_state": "1",
 		"run_ranked_eligible": true,
 		"player_health": 24, "player_max_health": 28, "player_armor": 2,
 		"player_max_mana": 3, "player_mana": 3,
@@ -88,7 +89,16 @@ func _test_pure_model() -> void:
 	_expect(migrated_legacy.get("run", {}).get("difficulty", "") == "normal", "a v1 payload gains normal difficulty")
 	var legacy_restored: Dictionary = RUN_SAVE.restore(legacy_payload, DB.CARDS, DB.ENCOUNTERS)
 	_expect(not legacy_restored.is_empty() and legacy_restored.difficulty == "normal", "a v1 save still resumes as normal")
+	_expect(legacy_restored.claimed_reward_ids == [], "legacy saves begin with an empty generic reward history when no legendary was claimed")
 	_expect(int(legacy_payload.schema_version) == 1 and not legacy_payload.run.has("difficulty"), "migration leaves the caller's v1 payload untouched")
+	var v2_payload := RUN_SAVE.capture(_valid_snapshot())
+	v2_payload.schema_version = 2
+	v2_payload.run.erase("claimed_reward_ids")
+	v2_payload.run.erase("reward_rng_state")
+	v2_payload.run.claimed_legendary_ids = ["mise_the_thousand_handed"]
+	var migrated_v2: Dictionary = RUN_SAVE.restore(v2_payload, DB.CARDS, DB.ENCOUNTERS)
+	_expect(migrated_v2.claimed_reward_ids == ["mise_the_thousand_handed"], "v2 legendary claims seed the generic reward history")
+	_expect(migrated_v2.reward_rng_state == "1", "v2 migration supplies a safe reward RNG state")
 
 	# Rejection branches. Each must return {} and leave the input untouched.
 	for screen: String in ["title", "end", ""]:

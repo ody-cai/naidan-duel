@@ -21,6 +21,8 @@ var dishes_cooked: int = 0
 var reward_options: Array[String] = []
 var reward_done: bool = false
 var claimed_legendary_ids: Array[String] = []
+var claimed_reward_ids: Array[String] = []
+var reward_rng_state: int = 1
 var run_result: String = ""
 var run_ranked_eligible: bool = true
 

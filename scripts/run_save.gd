@@ -11,12 +11,12 @@ extends RefCounted
 ## keep the previous file and its backup instead of overwriting them.
 
 const DIFFICULTY := preload("res://scripts/difficulty.gd")
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 
 ## Version steps: `MIGRATIONS[from]` is the version the payload becomes after
-## `_upgrade(payload, from)` has rewritten it. v1 -> v2 stamps the difficulty
-## a pre-difficulty save was played on (normal).
-const MIGRATIONS := {1: 2}
+## `_upgrade(payload, from)` has rewritten it. v1 -> v2 adds difficulty;
+## v2 -> v3 adds generic reward claims and a reproducible reward RNG state.
+const MIGRATIONS := {1: 2, 2: 3}
 
 const RESUMABLE_SCREENS := ["battle", "kitchen", "route"]
 const CARD_PILE_FIELDS := [
@@ -64,6 +64,15 @@ static func _upgrade(payload: Dictionary, from_version: int) -> Dictionary:
 		var run: Variant = upgraded.get("run")
 		if run is Dictionary:
 			(run as Dictionary)["difficulty"] = DIFFICULTY.NORMAL
+	elif from_version == 2:
+		var run: Variant = upgraded.get("run")
+		if run is Dictionary:
+			var run_data := run as Dictionary
+			if not run_data.has("claimed_reward_ids"):
+				var old_legendary: Variant = run_data.get("claimed_legendary_ids", [])
+				run_data["claimed_reward_ids"] = old_legendary.duplicate(true) if old_legendary is Array else []
+			if not run_data.has("reward_rng_state"):
+				run_data["reward_rng_state"] = "1"
 	return upgraded
 
 
@@ -85,6 +94,12 @@ static func restore(payload: Dictionary, cards: Dictionary, encounters: Dictiona
 	out["pantry"] = _clean_pantry((run as Dictionary).get("pantry", {}))
 	out["reward_options"] = _clean_id_list((run as Dictionary).get("reward_options", []), cards)
 	out["claimed_legendary_ids"] = _clean_id_list((run as Dictionary).get("claimed_legendary_ids", []), cards)
+	out["claimed_reward_ids"] = _clean_id_list((run as Dictionary).get("claimed_reward_ids", []), cards)
+	var reward_rng_state: Variant = (run as Dictionary).get("reward_rng_state", "1")
+	var reward_rng_text := String(reward_rng_state)
+	if not reward_rng_text.is_valid_int():
+		return {}
+	out["reward_rng_state"] = reward_rng_text
 	for field: String in STRING_FIELDS:
 		out[field] = String((run as Dictionary).get(field, ""))
 	out.difficulty = DIFFICULTY.normalize(out.difficulty)
