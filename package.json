@@ -4,14 +4,20 @@
   "type": "module",
   "scripts": {
     "export": "mkdir -p dist/packs && godot --headless --path . --export-release Web dist/index.html && godot --headless --path . --export-pack WebContentPack dist/packs/content.pck && godot --headless --path . --export-pack WebAudioPack dist/packs/audio.pck",
+    "preexport": "node tools/validate-asset-provenance.mjs",
     "validate:content": "godot --headless --path . -s test/content_validation_test.gd",
+    "validate:asset-provenance": "node tools/validate-asset-provenance.mjs",
     "dev": "node scripts/manus/runtime-command.cjs ./server.mjs",
+    "prebuild": "node tools/validate-asset-provenance.mjs",
     "build": "node scripts/manus/runtime-command.cjs ./build.mjs",
+    "prepreview:build": "node tools/validate-asset-provenance.mjs",
     "preview:build": "node scripts/manus/runtime-command.cjs ./preview-build.mjs",
     "preview:status": "node scripts/manus/runtime-command.cjs ./preview-build.mjs --status",
     "doctor": "node scripts/manus/runtime-command.cjs ./doctor.mjs",
+    "precheck": "node tools/validate-asset-provenance.mjs",
     "check": "node scripts/manus/runtime-command.cjs ./verify.mjs",
     "inspect": "node scripts/manus/runtime-command.cjs ./inspect-file.mjs",
+    "preassets:report": "node tools/validate-asset-provenance.mjs",
     "assets:report": "node scripts/manus/runtime-command.cjs ./asset-provenance.mjs"
   }
 }
