@@ -568,5 +568,9 @@
   "loading.failed": "厨房未能开启。请重试或重新加载游戏。",
   "tuning.session_only": "仅当前会话",
   "tuning.recovered": "已恢复本地备份",
-  "ui.open_source_licenses": "开源软件声明"
+  "ui.open_source_licenses": "开源软件声明",
+  "loading.gameplay_packs": "正在载入对局资源…",
+  "loading.pack_failed": "对局资源载入失败，请检查网络后重试。",
+  "title.pack_loading": "后台载入对局资源…",
+  "title.pack_failed": "对局资源未载入，开始对局时将重试"
 }

@@ -76,6 +76,18 @@
 - 教程提示层在完整逻辑视口坐标系工作，`tutorial_system_test.gd` 顶部提示断言改为相对 `safe_bounds.position.y`。
 - 测试：`battle_layout_test.gd` 安全画布恢复 16:9 且居中，新增背景延伸层（层序、初始/战斗贴图跟随、模糊材质、不拦截输入）与 web 安全区换算断言。实测 1024×768（4:3）、1280×800（16:10）、1600×720（20:9）：主体等比居中无变形，两侧/上下由同场景虚化背景延伸铺满；全套 22 项 Godot 测试通过。
 
+## 2026-12 资源分包加载（首屏提速）
+
+- `scripts/content_packs.gd`（自动加载 `ContentPacks`）：把资源分为核心、`content`、`audio` 三层。核心包内只有脚本、字体、标题/启动画面与设置 UI；打开标题后先 `prefetch()` 再按需 `ensure_all()` 挂载 `content`（卡牌/战斗/厨房/果汁/教程/HUD 美术）与 `audio`（BGM/SFX/配音）。
+  - 与主包同包运行时（编辑器、未拆分的整包导出）通过探针判断资源已内嵌，状态直接为已加载，行为与旧版一致。
+  - 原生运行：从 `NAIDAN_PACK_DIR` 或 `res://packs/` / 可执行文件旁 `packs/` 挂载；Web：`HTTPRequest` 拉取 `packs/content.pck`、`packs/audio.pck` 写入 `user://packs/` 后 `load_resource_pack` 挂载，并上报真实字节进度。
+- `scripts/card_database.gd`：`ART` 预加载字典改为 `ART_PATHS` + `_art_cache` 按需 `load()` 缓存；新增 `art_ids()`、`clear_art_cache()`；未挂载时直接返回 `null` 不刷报错。
+- `scripts/juice_director.gd`：`BGM_STREAM`/`SFX_STREAMS`/`VOICEOVER_STREAMS` 改为路径表 + `sfx_stream()/voiceover_stream()/bgm_stream()` 懒加载缓存；`refresh_audio()` 在音频包到达后补挂 BGM。
+- `scripts/card_game.gd`：新增 `request_start_new_run()`、`request_continue_run()`、`request_open_leaderboard()`，对局入口经分包门禁（显示进度、失败可重试）；标题右下显示后台载入状态；教程插图在内容包到达后刷新；`view_binding.gd` 与标题按钮改走这些入口。
+- `export_presets.cfg`：保留 `Web` 预设为精简核心包；新增 `WebContentPack`、`WebAudioPack`（`runnable=false`）。`package.json` 的 `export` 会依次导出 `dist/index.html`、`dist/packs/content.pck`、`dist/packs/audio.pck`（三份 `pck` 必须放在同一站点的 `index.html` 与 `packs/` 目录下）。核心包必须保留 `assets/template/cardgame/loading/emberpan-loading.png`（`boot.gd` 预加载）、`title_kitchen.webp`（标题背景）与 `assets/template/ui/*`。
+- 实测导出：核心约 14.8MB、content 约 16.2MB、audio 约 8.0MB（拆分前整包约 37MB）；原生挂载验证标题→点击开始→战斗正常，教程插图/BGM 在分包到达后可用。Web 端分包拉取路径未在真实浏览器中验证。
+- 测试：新增 `test/content_packs_test.gd`；`test/juice_runtime_test.gd` 改为验证懒加载音频流；全套 22 项通过（`leaderboard_client_test` 仍需联网跳过）。注意 `card_game.gd` 不要直接写 `ContentPacks.xxx` 全局标识符（`boot_loading_test.gd` 以 `-s` 方式编译依赖脚本时识别不到自动加载名），统一经 `_packs()` 动态获取。
+
 ## 背景资料
 
 “奶蛋”的外部主题参考与限制记录在 [`docs/theme-references.md`](docs/theme-references.md)。资料仅支持软萌拟态蛋形的主题概念，不构成官方授权声明。

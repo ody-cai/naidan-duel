@@ -28,6 +28,8 @@ default_bus_layout="res://default_bus_layout.tres"
 
 [autoload]
 
+ContentPacks="*res://scripts/content_packs.gd"
+
 RuntimeTuning="*res://scripts/runtime_tweak_controls.gd"
 
 TuningBridge="*res://scripts/manus/preview/tuning_adapter.gd"

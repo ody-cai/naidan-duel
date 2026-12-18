@@ -6,11 +6,11 @@ const BrowserBgmPlayer = preload("res://scripts/manus/browser_bgm_player.gd")
 signal sfx_played(kind: String)
 
 const PROFILES := preload("res://scripts/card_battle_juice_profiles.gd")
-const BGM_STREAM := preload("res://assets/template/cardgame/music/emberpan_midnight_service.ogg")
+const BGM_PATH := "res://assets/template/cardgame/music/emberpan_midnight_service.ogg"
 const L10N := preload("res://scripts/localization.gd")
 const CARD_CRACK_OVERLAY := preload("res://scripts/card_crack_overlay.gd")
-const VOICEOVER_STREAMS := {
-    "legendary_summon": preload("res://assets/template/cardgame/voiceovers/legendary_summon.wav"),
+const VOICEOVER_PATHS := {
+	"legendary_summon": "res://assets/template/cardgame/voiceovers/legendary_summon.wav",
 }
 const SFX_KINDS := [
     "hover", "click", "invalid",
@@ -21,35 +21,35 @@ const SFX_KINDS := [
     "technique_attack", "technique_buff",
     "character_attack",
 ]
-const SFX_STREAMS := {
-    "hover": preload("res://assets/template/cardgame/sfx/hover.wav"),
-    "click": preload("res://assets/template/cardgame/sfx/click.wav"),
-    "invalid": preload("res://assets/template/cardgame/sfx/invalid.wav"),
-    "draw": preload("res://assets/template/cardgame/sfx/draw.wav"),
-    "play": preload("res://assets/template/cardgame/sfx/play.wav"),
-    "summon": preload("res://assets/template/cardgame/sfx/summon.wav"),
-    "hit": preload("res://assets/template/cardgame/sfx/hit.wav"),
-    "heavy": preload("res://assets/template/cardgame/sfx/heavy.wav"),
-    "armor": preload("res://assets/template/cardgame/sfx/armor.wav"),
-    "heal": preload("res://assets/template/cardgame/sfx/heal.wav"),
-    "buff": preload("res://assets/template/cardgame/sfx/buff.wav"),
-    "precise": preload("res://assets/template/cardgame/sfx/precise.wav"),
-    "overkill": preload("res://assets/template/cardgame/sfx/overkill.wav"),
-    "turn": preload("res://assets/template/cardgame/sfx/turn.wav"),
-    "cook": preload("res://assets/template/cardgame/sfx/cook.wav"),
-    "boss": preload("res://assets/template/cardgame/sfx/boss.wav"),
-    "victory": preload("res://assets/template/cardgame/sfx/victory.wav"),
-    "defeat": preload("res://assets/template/cardgame/sfx/defeat.wav"),
-    "material": preload("res://assets/template/cardgame/sfx/material.wav"),
-    "blade": preload("res://assets/template/cardgame/sfx/blade.wav"),
-    "fire": preload("res://assets/template/cardgame/sfx/fire.wav"),
-    "broth": preload("res://assets/template/cardgame/sfx/broth.wav"),
-    "meat": preload("res://assets/template/cardgame/sfx/meat.wav"),
-    "fungus": preload("res://assets/template/cardgame/sfx/fungus.wav"),
-    "voice": preload("res://assets/template/cardgame/sfx/voice.wav"),
-    "technique_attack": preload("res://assets/template/cardgame/sfx/technique_attack.wav"),
-    "technique_buff": preload("res://assets/template/cardgame/sfx/technique_buff.wav"),
-    "character_attack": preload("res://assets/template/cardgame/sfx/character_attack.wav"),
+const SFX_PATHS := {
+	"hover": "res://assets/template/cardgame/sfx/hover.wav",
+	"click": "res://assets/template/cardgame/sfx/click.wav",
+	"invalid": "res://assets/template/cardgame/sfx/invalid.wav",
+	"draw": "res://assets/template/cardgame/sfx/draw.wav",
+	"play": "res://assets/template/cardgame/sfx/play.wav",
+	"summon": "res://assets/template/cardgame/sfx/summon.wav",
+	"hit": "res://assets/template/cardgame/sfx/hit.wav",
+	"heavy": "res://assets/template/cardgame/sfx/heavy.wav",
+	"armor": "res://assets/template/cardgame/sfx/armor.wav",
+	"heal": "res://assets/template/cardgame/sfx/heal.wav",
+	"buff": "res://assets/template/cardgame/sfx/buff.wav",
+	"precise": "res://assets/template/cardgame/sfx/precise.wav",
+	"overkill": "res://assets/template/cardgame/sfx/overkill.wav",
+	"turn": "res://assets/template/cardgame/sfx/turn.wav",
+	"cook": "res://assets/template/cardgame/sfx/cook.wav",
+	"boss": "res://assets/template/cardgame/sfx/boss.wav",
+	"victory": "res://assets/template/cardgame/sfx/victory.wav",
+	"defeat": "res://assets/template/cardgame/sfx/defeat.wav",
+	"material": "res://assets/template/cardgame/sfx/material.wav",
+	"blade": "res://assets/template/cardgame/sfx/blade.wav",
+	"fire": "res://assets/template/cardgame/sfx/fire.wav",
+	"broth": "res://assets/template/cardgame/sfx/broth.wav",
+	"meat": "res://assets/template/cardgame/sfx/meat.wav",
+	"fungus": "res://assets/template/cardgame/sfx/fungus.wav",
+	"voice": "res://assets/template/cardgame/sfx/voice.wav",
+	"technique_attack": "res://assets/template/cardgame/sfx/technique_attack.wav",
+	"technique_buff": "res://assets/template/cardgame/sfx/technique_buff.wav",
+	"character_attack": "res://assets/template/cardgame/sfx/character_attack.wav",
 }
 
 const CREAM := Color("#F7E9C8")
@@ -124,10 +124,57 @@ func _exit_tree() -> void:
     active_audio = 0
 
 
+## Audio streams resolve on first use and cache by path, keeping the initial
+## core pack free of music, SFX and voiceover payloads.
+static var _audio_cache := {}
+
+
+static func _cached_audio(path: String) -> AudioStream:
+    if path.is_empty():
+        return null
+    if _audio_cache.has(path):
+        return _audio_cache[path] as AudioStream
+    if not ResourceLoader.exists(path):
+        return null
+    var stream := load(path) as AudioStream
+    if stream != null:
+        _audio_cache[path] = stream
+    return stream
+
+
+func sfx_stream(kind: String) -> AudioStream:
+    return _cached_audio(String(SFX_PATHS.get(kind, "")))
+
+
+func voiceover_stream(kind: String) -> AudioStream:
+    return _cached_audio(String(VOICEOVER_PATHS.get(kind, "")))
+
+
+func bgm_stream() -> AudioStream:
+    return _cached_audio(BGM_PATH)
+
+
+## Re-attaches the BGM after the audio pack arrives (Web split builds start
+## the title screen before music is available).
+func refresh_audio() -> void:
+    if not is_instance_valid(music_player):
+        return
+    if music_player.stream == null:
+        var stream := bgm_stream()
+        if stream == null:
+            return
+        music_player.stream = stream
+        music_player.force_loop = true
+        music_player.bus = "Music"
+        music_player.stream_paused = muted
+        if DisplayServer.get_name() != "headless" or OS.get_environment("GAME_AUDIO_TEST") == "1":
+            music_player.play()
+
+
 func _start_music() -> void:
     music_player = BrowserBgmPlayer.new()
     music_player.name = "EmberpanBGM"
-    music_player.stream = BGM_STREAM
+    music_player.stream = bgm_stream()
     music_player.force_loop = true
     music_player.bus = "Music"
     add_child(music_player)
@@ -147,7 +194,7 @@ func _setup_voiceover_player() -> void:
 func play_voiceover(kind: String, volume_db := 0.0) -> bool:
     if muted or not is_instance_valid(voiceover_player):
         return false
-    var stream := VOICEOVER_STREAMS.get(kind) as AudioStream
+    var stream := voiceover_stream(kind)
     if stream == null:
         push_warning("Unknown authored voiceover cue: %s" % kind)
         return false
@@ -517,7 +564,7 @@ func ingredient_fly(texture: Texture2D, start: Vector2, destination: Vector2, co
 func play_sfx(kind: String, volume_db := -7.0, variation := true) -> void:
     if muted or active_audio >= int(PROFILES.LIMITS.audio):
         return
-    var stream := SFX_STREAMS.get(kind) as AudioStream
+    var stream := sfx_stream(kind)
     if stream == null:
         push_warning("Unknown authored SFX cue: %s" % kind)
         return

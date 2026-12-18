@@ -42,13 +42,13 @@ func _run() -> void:
     game.juice.sfx_played.connect(func(kind: String): played_sfx.append(kind))
 
     var sfx_kinds: Array = game.juice.SFX_KINDS
-    var sfx_streams: Dictionary = game.juice.SFX_STREAMS
-    if sfx_streams.size() != sfx_kinds.size():
-        push_error("[JUICE_RUNTIME_FAIL] authored SFX registry is incomplete: %s streams for %s cues" % [sfx_streams.size(), sfx_kinds.size()])
+    var sfx_paths: Dictionary = game.juice.SFX_PATHS
+    if sfx_paths.size() != sfx_kinds.size():
+        push_error("[JUICE_RUNTIME_FAIL] authored SFX registry is incomplete: %s paths for %s cues" % [sfx_paths.size(), sfx_kinds.size()])
         quit(1)
         return
     for kind in sfx_kinds:
-        var stream := sfx_streams.get(kind) as AudioStreamWAV
+        var stream := game.juice.sfx_stream(String(kind)) as AudioStreamWAV
         if stream == null:
             push_error("[JUICE_RUNTIME_FAIL] authored SFX did not load: %s" % kind)
             quit(1)
@@ -58,7 +58,7 @@ func _run() -> void:
             quit(1)
             return
 
-    var legendary_voice := game.juice.VOICEOVER_STREAMS.get("legendary_summon") as AudioStreamWAV
+    var legendary_voice := game.juice.voiceover_stream("legendary_summon") as AudioStreamWAV
     if legendary_voice == null or legendary_voice.format != AudioStreamWAV.FORMAT_16_BITS or legendary_voice.mix_rate != 48000 or legendary_voice.stereo or legendary_voice.loop_mode != AudioStreamWAV.LOOP_DISABLED or absf(legendary_voice.get_length() - 3.7163125) > 0.01:
         push_error("[JUICE_RUNTIME_FAIL] legendary summon voiceover has unexpected format, loop mode, or duration")
         quit(1)

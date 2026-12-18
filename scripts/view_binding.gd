@@ -626,7 +626,7 @@ func on_enemy_hero_pressed() -> void:
 
 
 func open_leaderboard() -> void:
-	_game._open_leaderboard()
+	_game.request_open_leaderboard()
 
 
 func open_pause_settings() -> void:
@@ -842,7 +842,11 @@ func unit_button(unit: Dictionary, friendly: bool, index: int, accent: Color, to
 
 
 func continue_run() -> bool:
-	return _game.continue_run()
+	return _game.request_continue_run()
+
+
+func pack_status_text() -> String:
+	return _game.pack_status_text()
 
 
 func end_player_turn() -> void:
@@ -858,7 +862,7 @@ func show_title() -> void:
 
 
 func start_new_run(seed_value: int = -1) -> void:
-	_game.start_new_run(seed_value)
+	_game.request_start_new_run(seed_value)
 
 
 func set_difficulty(id: String) -> void:

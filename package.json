@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "export": "mkdir -p dist && godot --headless --path . --export-release Web dist/index.html",
+    "export": "mkdir -p dist/packs && godot --headless --path . --export-release Web dist/index.html && godot --headless --path . --export-pack WebContentPack dist/packs/content.pck && godot --headless --path . --export-pack WebAudioPack dist/packs/audio.pck",
     "validate:content": "godot --headless --path . -s test/content_validation_test.gd",
     "dev": "node scripts/manus/runtime-command.cjs ./server.mjs",
     "build": "node scripts/manus/runtime-command.cjs ./build.mjs",

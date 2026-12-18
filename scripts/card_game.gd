@@ -209,6 +209,14 @@ var battle_layout: EmberpanBattleLayout = BATTLE_LAYOUT.new()
 var layout_safe_insets := Vector4.ZERO
 var active_layout_profile: StringName = BATTLE_LAYOUT.PROFILE_STANDARD
 var web_safe_area := WEB_SAFE_AREA.new()
+## Secondary packs required before any battle/kitchen/leaderboard screen.
+const GAMEPLAY_PACKS: Array[String] = ["content", "audio"]
+var pack_gate_layer: CanvasLayer
+var pack_gate_panel: Control
+var pack_gate_status: Label
+var pack_gate_retry: Button
+var _pack_gate_action: Callable
+var _pack_gate_busy := false
 var layout_rerender_queued := false
 ## Modal that was on screen at the previous render; modals only play their entrance when this changes.
 var _presented_modal := ""
@@ -472,6 +480,10 @@ func _ready() -> void:
 	if player_name.is_empty():
 		player_name = t("leaderboard.chef_fallback")
 	_apply_tweak_live_state()
+	var packs = _packs()
+	if packs != null:
+		packs.state_changed.connect(_on_pack_state_changed)
+		packs.prefetch(GAMEPLAY_PACKS)
 	show_title()
 	suppress_juice = false
 
@@ -524,7 +536,8 @@ func _setup_presentation_layers() -> void:
 
 	tutorial_callout = TUTORIAL_CALLOUT.new()
 	tutorial_callout.name = "TutorialCalloutLayer"
-	tutorial_callout.setup(DB.art("tutorial_mise"), DB.art("tutorial_pointer"))
+	if _content_pack_ready():
+		_refresh_tutorial_art()
 	tutorial_callout.configure_safe_bounds(battle_layout.safe_canvas())
 	tutorial_callout.next_requested.connect(_on_tutorial_next_requested)
 	tutorial_callout.skip_requested.connect(_skip_tutorial)
@@ -905,7 +918,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if screen_name == "title" and not leaderboard_open and not settings_open and not rules_open and (event.keycode == KEY_ENTER or event.keycode == KEY_SPACE):
 			if get_viewport().gui_get_focus_owner() is LineEdit:
 				return
-			start_new_run()
+			request_start_new_run()
 			return
 		if screen_name != "battle" or not is_player_turn or input_locked:
 			return
@@ -1153,6 +1166,214 @@ func _close_settings() -> void:
 
 func _resign_run() -> void:
 	_overlay_actions().resign_run()
+
+func _packs():
+	return get_node_or_null("/root/ContentPacks")
+
+
+func gameplay_packs_ready() -> bool:
+	var packs = _packs()
+	if packs == null:
+		return true
+	return packs.all_loaded(GAMEPLAY_PACKS)
+
+
+func pack_status_text() -> String:
+	var packs = _packs()
+	if packs == null or packs.all_loaded(GAMEPLAY_PACKS):
+		return ""
+	if not packs.failed_ids(GAMEPLAY_PACKS).is_empty():
+		return t("title.pack_failed")
+	var percent: String = packs.progress_text(GAMEPLAY_PACKS)
+	if percent.is_empty():
+		return t("title.pack_loading")
+	return "%s %s" % [t("title.pack_loading"), percent]
+
+
+func request_start_new_run(seed_value: int = -1) -> void:
+	if gameplay_packs_ready():
+		start_new_run(seed_value)
+		return
+	_run_when_packs_ready(func(): start_new_run(seed_value))
+
+
+func request_continue_run() -> bool:
+	if gameplay_packs_ready():
+		return continue_run()
+	_run_when_packs_ready(func(): continue_run())
+	return true
+
+
+func request_open_leaderboard() -> void:
+	if gameplay_packs_ready():
+		_open_leaderboard()
+		return
+	_run_when_packs_ready(func(): _open_leaderboard())
+
+
+func _run_when_packs_ready(action: Callable) -> void:
+	if _pack_gate_busy:
+		return
+	if gameplay_packs_ready():
+		action.call()
+		return
+	_pack_gate_action = action
+	_pack_gate_busy = true
+	_show_pack_gate()
+	var packs = _packs()
+	if packs == null:
+		_pack_gate_busy = false
+		action.call()
+		return
+	packs.prefetch(GAMEPLAY_PACKS)
+	var ok: bool = await packs.ensure_all(GAMEPLAY_PACKS)
+	if not is_inside_tree():
+		return
+	_pack_gate_busy = false
+	if not ok or not gameplay_packs_ready():
+		_show_pack_gate_error()
+		return
+	_hide_pack_gate()
+	var pending := _pack_gate_action
+	_pack_gate_action = Callable()
+	if pending.is_valid():
+		pending.call()
+
+
+func _pack_gate_nodes() -> void:
+	if pack_gate_layer != null:
+		return
+	pack_gate_layer = CanvasLayer.new()
+	pack_gate_layer.name = "PackGateLayer"
+	pack_gate_layer.layer = 350
+	add_child(pack_gate_layer)
+	pack_gate_panel = Control.new()
+	pack_gate_panel.name = "PackGate"
+	pack_gate_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pack_gate_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	pack_gate_panel.visible = false
+	pack_gate_layer.add_child(pack_gate_panel)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.015, 0.045, 0.9)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pack_gate_panel.add_child(dim)
+	var frame := Panel.new()
+	frame.name = "PackGatePanel"
+	frame.anchor_left = 0.5
+	frame.anchor_right = 0.5
+	frame.anchor_top = 0.5
+	frame.anchor_bottom = 0.5
+	frame.offset_left = -290
+	frame.offset_right = 290
+	frame.offset_top = -86
+	frame.offset_bottom = 86
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.075, 0.045, 0.095, 0.97)
+	box.border_color = Color("#F3A33C")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(16)
+	frame.add_theme_stylebox_override("panel", box)
+	pack_gate_panel.add_child(frame)
+	pack_gate_status = Label.new()
+	pack_gate_status.name = "PackGateStatus"
+	pack_gate_status.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pack_gate_status.offset_bottom = -30
+	pack_gate_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pack_gate_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pack_gate_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pack_gate_status.add_theme_font_size_override("font_size", 22)
+	pack_gate_status.add_theme_color_override("font_color", Color("#F7E9C8"))
+	frame.add_child(pack_gate_status)
+	pack_gate_retry = Button.new()
+	pack_gate_retry.name = "PackGateRetry"
+	pack_gate_retry.text = t("loading.retry")
+	pack_gate_retry.anchor_left = 0.5
+	pack_gate_retry.anchor_right = 0.5
+	pack_gate_retry.anchor_top = 1.0
+	pack_gate_retry.anchor_bottom = 1.0
+	pack_gate_retry.offset_left = -100
+	pack_gate_retry.offset_right = 100
+	pack_gate_retry.offset_top = -66
+	pack_gate_retry.offset_bottom = -18
+	pack_gate_retry.focus_mode = Control.FOCUS_ALL
+	pack_gate_retry.pressed.connect(_on_pack_gate_retry_pressed)
+	pack_gate_retry.visible = false
+	frame.add_child(pack_gate_retry)
+
+
+func _show_pack_gate() -> void:
+	_pack_gate_nodes()
+	pack_gate_panel.visible = true
+	_refresh_pack_gate_status()
+
+
+func _refresh_pack_gate_status() -> void:
+	if pack_gate_status == null:
+		return
+	var packs = _packs()
+	var percent: String = packs.progress_text(GAMEPLAY_PACKS) if packs != null else ""
+	pack_gate_retry.visible = false
+	pack_gate_status.text = t("loading.gameplay_packs") if percent.is_empty() else "%s %s" % [t("loading.gameplay_packs"), percent]
+
+
+func _show_pack_gate_error() -> void:
+	_pack_gate_nodes()
+	pack_gate_panel.visible = true
+	pack_gate_status.text = t("loading.pack_failed")
+	pack_gate_retry.visible = true
+	pack_gate_retry.grab_focus()
+
+
+func _hide_pack_gate() -> void:
+	if pack_gate_panel != null:
+		pack_gate_panel.visible = false
+
+
+func _on_pack_gate_retry_pressed() -> void:
+	if _pack_gate_busy:
+		return
+	var action := _pack_gate_action
+	var packs = _packs()
+	if packs != null:
+		packs.retry_failed(GAMEPLAY_PACKS)
+	if action.is_valid():
+		_run_when_packs_ready(action)
+
+
+func _content_pack_ready() -> bool:
+	var packs = _packs()
+	return packs == null or packs.is_loaded("content")
+
+
+func _refresh_tutorial_art() -> void:
+	if tutorial_callout != null:
+		tutorial_callout.setup(DB.art("tutorial_mise"), DB.art("tutorial_pointer"))
+
+
+func _on_pack_state_changed(pack_id: String) -> void:
+	var packs = _packs()
+	if packs == null:
+		return
+	if pack_id == "content" and packs.is_loaded("content"):
+		_refresh_tutorial_art()
+	if pack_id == "audio" and packs.is_loaded("audio") and juice != null:
+		juice.refresh_audio()
+	if pack_gate_panel != null and pack_gate_panel.visible and _pack_gate_busy:
+		_refresh_pack_gate_status()
+	_refresh_title_pack_status()
+
+
+func _refresh_title_pack_status() -> void:
+	if screen_name != "title" or screen_layer == null:
+		return
+	var label := screen_layer.find_child("TitlePackStatus", true, false) as Label
+	if label == null:
+		return
+	var summary := pack_status_text()
+	label.text = summary
+	label.visible = not summary.is_empty()
+
 
 func start_new_run(seed_value: int = -1) -> void:
 	if chef_name_input != null and is_instance_valid(chef_name_input):
@@ -3300,6 +3521,7 @@ func _present_modal(parent: Control, start_index: int, key: String) -> Control:
 
 func _render_title() -> void:
 	_title_view.render(_view_binding())
+	_refresh_title_pack_status()
 
 func _title_entrance(title: Control, ribbon_parts: Array, sign: Control, plates: Array[Button], extras: Array) -> void:
 	var title_rest := title.position

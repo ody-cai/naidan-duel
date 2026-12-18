@@ -172,6 +172,11 @@ func render(host_object: Object) -> void:
 	binding.style_title_quiet(licenses, 12, 6, false)
 	kit._place(licenses, Rect2(16, 684, 200, 28))
 	var hints: Control = binding.place_input_hints(Rect2(440, 678, 400, 30))
+	var pack_status: Label = kit._label(binding.pack_status_text(), 12, Color("#CBB99C"), HORIZONTAL_ALIGNMENT_RIGHT)
+	pack_status.name = "TitlePackStatus"
+	kit._place(pack_status, Rect2(856, 686, 408, 22))
+	if pack_status.text.is_empty():
+		pack_status.hide()
 
 	var menu_items: Array[Button] = [start_button]
 	if continue_button != null:
