@@ -26,7 +26,7 @@
     "assets/template/cardgame/dough_golem.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/dough_golem.webp",
+      "path": "/manus-storage/public/game/sha256/aa5f950ae101d7e8db0a4819fef49c2fb5cde28140f98f3e90155c593c816e0b.webp",
       "sha256": "sha256:aa5f950ae101d7e8db0a4819fef49c2fb5cde28140f98f3e90155c593c816e0b",
       "size": 44000,
       "used": true
@@ -34,7 +34,7 @@
     "assets/template/cardgame/cellar_rat.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/cellar_rat.webp",
+      "path": "/manus-storage/public/game/sha256/4653a7def5693c347a4f362a94ba04132c63b2e586e0081e8f5bffcdcdb247e8.webp",
       "sha256": "sha256:4653a7def5693c347a4f362a94ba04132c63b2e586e0081e8f5bffcdcdb247e8",
       "size": 34928,
       "used": true
@@ -64,7 +64,7 @@
     "assets/template/cardgame/mise_the_thousand_handed.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/mise_the_thousand_handed.webp",
+      "path": "/manus-storage/public/game/sha256/00998545eda4ffdfb8931af3acb9a5e4fb76df6e4cad1459e193196a5fe0f6a8.webp",
       "sha256": "sha256:00998545eda4ffdfb8931af3acb9a5e4fb76df6e4cad1459e193196a5fe0f6a8",
       "size": 70254,
       "used": true
@@ -72,7 +72,7 @@
     "assets/template/cardgame/picklemancer.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/picklemancer.webp",
+      "path": "/manus-storage/public/game/sha256/d818381e14abe4a8f40351500d3418cbba105ef0e324b177396a046e92c71a82.webp",
       "sha256": "sha256:d818381e14abe4a8f40351500d3418cbba105ef0e324b177396a046e92c71a82",
       "size": 67224,
       "used": true
@@ -120,7 +120,7 @@
     "assets/template/cardgame/meat_mimic.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/meat_mimic.webp",
+      "path": "/manus-storage/public/game/sha256/50a671a04d270b41e92936931b95caad3decaa7da12365de4ea0c41e0505acfa.webp",
       "sha256": "sha256:50a671a04d270b41e92936931b95caad3decaa7da12365de4ea0c41e0505acfa",
       "size": 40886,
       "used": true
@@ -152,7 +152,7 @@
     "assets/template/cardgame/dragonpepper_roast.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/dragonpepper_roast.webp",
+      "path": "/manus-storage/public/game/sha256/1bea83f3bc13c6e05ee70a5e1b79cd7aae9e75aec30519fa4e3ba9a70c0a2003.webp",
       "sha256": "sha256:1bea83f3bc13c6e05ee70a5e1b79cd7aae9e75aec30519fa4e3ba9a70c0a2003",
       "size": 65362,
       "used": true
@@ -160,7 +160,7 @@
     "assets/template/cardgame/pickle_imp.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/pickle_imp.webp",
+      "path": "/manus-storage/public/game/sha256/9e6a729f09c6b5758cc622ffec9461741ce4b36ed9cd3b3bea979e78424a9a57.webp",
       "sha256": "sha256:9e6a729f09c6b5758cc622ffec9461741ce4b36ed9cd3b3bea979e78424a9a57",
       "size": 34894,
       "used": true
@@ -184,7 +184,7 @@
     "assets/template/cardgame/mise_en_place.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/mise_en_place.webp",
+      "path": "/manus-storage/public/game/sha256/d75c17b26fff8cdb1bfdf4d191aee5978d782b506abe6680dd998c59f853b724.webp",
       "sha256": "sha256:d75c17b26fff8cdb1bfdf4d191aee5978d782b506abe6680dd998c59f853b724",
       "size": 81684,
       "used": true
@@ -192,7 +192,7 @@
     "assets/template/cardgame/pepper_mage.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/pepper_mage.webp",
+      "path": "/manus-storage/public/game/sha256/0b9d25624e6a77f86e9ff243b1d686ba2ea0bb72efd03aa1549478c17cef126a.webp",
       "sha256": "sha256:0b9d25624e6a77f86e9ff243b1d686ba2ea0bb72efd03aa1549478c17cef126a",
       "size": 40020,
       "used": true
@@ -240,7 +240,7 @@
     "assets/template/cardgame/leftover_stew.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/leftover_stew.webp",
+      "path": "/manus-storage/public/game/sha256/712505d843967bd95b7c2a3b077a94806237d75a08ceab1c53ec603ab4cae066.webp",
       "sha256": "sha256:712505d843967bd95b7c2a3b077a94806237d75a08ceab1c53ec603ab4cae066",
       "size": 69376,
       "used": true
@@ -264,7 +264,7 @@
     "assets/template/cardgame/gravy_specter.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/gravy_specter.webp",
+      "path": "/manus-storage/public/game/sha256/a74570a59f4a740d036b6aa4d16b9d9a3aabe2984295639a40014884be502c7e.webp",
       "sha256": "sha256:a74570a59f4a740d036b6aa4d16b9d9a3aabe2984295639a40014884be502c7e",
       "size": 37562,
       "used": true
@@ -272,7 +272,7 @@
     "assets/template/cardgame/banquet_tyrant.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/banquet_tyrant.webp",
+      "path": "/manus-storage/public/game/sha256/32de91f416d63e17829567ba9246911e7bb134a597ee3cab0aa8715027748048.webp",
       "sha256": "sha256:32de91f416d63e17829567ba9246911e7bb134a597ee3cab0aa8715027748048",
       "size": 102646,
       "used": true
@@ -358,7 +358,7 @@
     "assets/template/cardgame/the_sovereign_cleaver.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/the_sovereign_cleaver.webp",
+      "path": "/manus-storage/public/game/sha256/ddc75b2da58c394cb6d49a18f079a310fa5fb77b7eb21ba69cd122cf0f8f7069.webp",
       "sha256": "sha256:ddc75b2da58c394cb6d49a18f079a310fa5fb77b7eb21ba69cd122cf0f8f7069",
       "size": 63464,
       "used": true
@@ -398,7 +398,7 @@
     "assets/template/cardgame/seasoned_strike.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/seasoned_strike.webp",
+      "path": "/manus-storage/public/game/sha256/2a49fdfa398dbc9d08214fb3e0bc5d9ac04fbb2a9bee7e23a302eee83987ea83.webp",
       "sha256": "sha256:2a49fdfa398dbc9d08214fb3e0bc5d9ac04fbb2a9bee7e23a302eee83987ea83",
       "size": 53198,
       "used": true
@@ -406,7 +406,7 @@
     "assets/template/cardgame/precise_chop.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/precise_chop.webp",
+      "path": "/manus-storage/public/game/sha256/1889581dac6b45b5a5de0ae5964406dcc24d1191c00eeb2ac50cc5fa4ca9b369.webp",
       "sha256": "sha256:1889581dac6b45b5a5de0ae5964406dcc24d1191c00eeb2ac50cc5fa4ca9b369",
       "size": 39028,
       "used": true
@@ -422,7 +422,7 @@
     "assets/template/cardgame/kitchen_guard.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/kitchen_guard.webp",
+      "path": "/manus-storage/public/game/sha256/687952205362bcd40620ee0fd3aa2b3450b6fcb3b7cb35ace82dd9c1d7386732.webp",
       "sha256": "sha256:687952205362bcd40620ee0fd3aa2b3450b6fcb3b7cb35ace82dd9c1d7386732",
       "size": 56154,
       "used": true
@@ -430,7 +430,7 @@
     "assets/template/cardgame/pan_paladin.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/pan_paladin.webp",
+      "path": "/manus-storage/public/game/sha256/ed9bcf8b6c8c910c77cf63e056acc90a2527996fdbd52753bcc91c9e9b001011.webp",
       "sha256": "sha256:ed9bcf8b6c8c910c77cf63e056acc90a2527996fdbd52753bcc91c9e9b001011",
       "size": 45122,
       "used": true
@@ -446,7 +446,7 @@
     "assets/template/cardgame/broth_elemental.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/broth_elemental.webp",
+      "path": "/manus-storage/public/game/sha256/cea49cb2ffc72779a7da6e1d43b60e1d968bd991b9e564255eecf8561f84b77a.webp",
       "sha256": "sha256:cea49cb2ffc72779a7da6e1d43b60e1d968bd991b9e564255eecf8561f84b77a",
       "size": 50160,
       "used": true
@@ -485,7 +485,7 @@
     "assets/template/cardgame/mooncap_broth.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/mooncap_broth.webp",
+      "path": "/manus-storage/public/game/sha256/81df1fb8c0e51f9c809ab332902d7a723bcff9acfaaa430a9f58ea0d9ccba81e.webp",
       "sha256": "sha256:81df1fb8c0e51f9c809ab332902d7a723bcff9acfaaa430a9f58ea0d9ccba81e",
       "size": 70842,
       "used": true
@@ -533,7 +533,7 @@
     "assets/template/cardgame/searing_arc.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/searing_arc.webp",
+      "path": "/manus-storage/public/game/sha256/d8759b973f37116fe8cd914e06a435402fe648c52cfcce1ba871e235f28f2978.webp",
       "sha256": "sha256:d8759b973f37116fe8cd914e06a435402fe648c52cfcce1ba871e235f28f2978",
       "size": 51374,
       "used": true
@@ -549,7 +549,7 @@
     "assets/template/cardgame/braised_bulwark.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/braised_bulwark.webp",
+      "path": "/manus-storage/public/game/sha256/2f380dd65e866bcc44c5539642b8cfada99d8709bb89e9592e93ca09bdabe0ad.webp",
       "sha256": "sha256:2f380dd65e866bcc44c5539642b8cfada99d8709bb89e9592e93ca09bdabe0ad",
       "size": 69840,
       "used": true
@@ -669,7 +669,7 @@
     "assets/template/cardgame/moldling.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/moldling.webp",
+      "path": "/manus-storage/public/game/sha256/ca5feb66be193a7edae234f0c0b9675a2ba93b0e9507cde3d47613b8e356f5c7.webp",
       "sha256": "sha256:ca5feb66be193a7edae234f0c0b9675a2ba93b0e9507cde3d47613b8e356f5c7",
       "size": 33988,
       "used": true
@@ -757,7 +757,7 @@
     "assets/template/cardgame/ember_butcher.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/ember_butcher.webp",
+      "path": "/manus-storage/public/game/sha256/c887c874fdd99d913599c084779705886a9f019cd3fc4c330c75c12805a22c3d.webp",
       "sha256": "sha256:c887c874fdd99d913599c084779705886a9f019cd3fc4c330c75c12805a22c3d",
       "size": 64898,
       "used": true
@@ -820,7 +820,7 @@
     "assets/template/cardgame/truffle_knight.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/truffle_knight.webp",
+      "path": "/manus-storage/public/game/sha256/aafe2b6861cf13401b06fe9b7cb432680a9ba5f91a2183e37ddef62ab2e133a5.webp",
       "sha256": "sha256:aafe2b6861cf13401b06fe9b7cb432680a9ba5f91a2183e37ddef62ab2e133a5",
       "size": 55426,
       "used": true
@@ -828,7 +828,7 @@
     "assets/template/cardgame/cursed_onion.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/cursed_onion.webp",
+      "path": "/manus-storage/public/game/sha256/3a1d050b7ca5542fb4b49bd3e32331dc5bd16fbb7e712b946c2c4f10172aed3f.webp",
       "sha256": "sha256:3a1d050b7ca5542fb4b49bd3e32331dc5bd16fbb7e712b946c2c4f10172aed3f",
       "size": 28512,
       "used": true
@@ -867,7 +867,7 @@
     "assets/template/cardgame/mold_monarch.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/mold_monarch.webp",
+      "path": "/manus-storage/public/game/sha256/3637d8b7c80d42238d62580ca8339c6d5ae670da9f28bb411217a6365bc229c7.webp",
       "sha256": "sha256:3637d8b7c80d42238d62580ca8339c6d5ae670da9f28bb411217a6365bc229c7",
       "size": 54108,
       "used": true
@@ -883,7 +883,7 @@
     "assets/template/cardgame/coal_squire.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/coal_squire.webp",
+      "path": "/manus-storage/public/game/sha256/68e5e59bcdedaacc75473a8590133062d8f128365ea1191267e7fc3ec472d77a.webp",
       "sha256": "sha256:68e5e59bcdedaacc75473a8590133062d8f128365ea1191267e7fc3ec472d77a",
       "size": 31874,
       "used": true
@@ -930,7 +930,7 @@
     "assets/template/cardgame/bell_of_the_last_service.webp": {
       "assetType": "image",
       "groupId": "game-art",
-      "path": "local:assets/template/cardgame/bell_of_the_last_service.webp",
+      "path": "/manus-storage/public/game/sha256/a39fb3b36cc69a637951cc7e44f37cc8f97df9e5fbd697858d5add86434a4af7.webp",
       "sha256": "sha256:a39fb3b36cc69a637951cc7e44f37cc8f97df9e5fbd697858d5add86434a4af7",
       "size": 61924,
       "used": true
